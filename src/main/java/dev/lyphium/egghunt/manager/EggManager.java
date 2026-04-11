@@ -5,6 +5,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import lombok.Getter;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -123,7 +124,7 @@ public final class EggManager {
             if (blacklist.contains(player.getUniqueId()) && !fake)
                 continue;
 
-            player.playSound(resourceManager.getSpawnSound());
+            player.playSound(resourceManager.getSpawnSound(), Sound.Emitter.self());
             player.sendActionBar(Component.translatable("egghunt.spawn.egg"));
         }
 
@@ -242,7 +243,7 @@ public final class EggManager {
         }
 
         // Get old rank of the player to compare it afterward.
-        final int oldRank = statisticManager.getStatistic(player.getUniqueId()).getA();
+        final int oldRank = statisticManager.getStatistic(player.getUniqueId()).getLeft();
 
         // Update statistic
         final int count = statisticManager.addPoints(player.getUniqueId(), 1);
@@ -262,7 +263,7 @@ public final class EggManager {
         }
 
         // Check if player reached rank 1
-        final int newRank = statisticManager.getStatistic(player.getUniqueId()).getA();
+        final int newRank = statisticManager.getStatistic(player.getUniqueId()).getLeft();
         if (newRank == 1 && oldRank != newRank) {
             shootFirework = true;
 
@@ -273,7 +274,7 @@ public final class EggManager {
             // Notify all player
             Bukkit.getOnlinePlayers().forEach(p -> {
                 p.sendMessage(message);
-                p.playSound(resourceManager.getLeaderboardSound());
+                p.playSound(resourceManager.getLeaderboardSound(), Sound.Emitter.self());
             });
         }
 
@@ -538,14 +539,10 @@ public final class EggManager {
                 final boolean fake = container.has(NamespacedKeyConstants.FAKE_EGG_KEY);
                 final boolean breakable = container.has(NamespacedKeyConstants.BREAKABLE_EGG_KEY);
 
-                boolean success = handlePickup(player, location, fake, breakable);
+                final boolean success = handlePickup(player, location, fake, breakable);
                 if (success) {
-                    player.playSound(location, Sound.ENTITY_ITEM_PICKUP, 0.5F, 0.8F);
-                    final HashMap<Integer, ItemStack> remaining = player.getInventory().addItem(egg);
-
-                    for (final ItemStack itemStack : remaining.values()) {
-                        world.dropItem(location, itemStack);
-                    }
+                    player.playSound(resourceManager.getPickupSound(), Sound.Emitter.self());
+                    player.give(egg);
                 }
 
                 toRemove.add(uuid);

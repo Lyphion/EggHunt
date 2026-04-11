@@ -78,7 +78,7 @@ public final class EggHuntDropsCommand implements SubCommand {
     }
 
     private int handleItem(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         if (!(executor instanceof Player player)) {
             executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.only_player")));
@@ -108,7 +108,7 @@ public final class EggHuntDropsCommand implements SubCommand {
     }
 
     private int handleInlineItem(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         final Range<Integer> amount = ctx.getArgument("amount", IntegerRangeProvider.class).range();
         final int weight = IntegerArgumentType.getInteger(ctx, "weight");
@@ -133,7 +133,7 @@ public final class EggHuntDropsCommand implements SubCommand {
     }
 
     private int handleCommand(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         final int weight = IntegerArgumentType.getInteger(ctx, "weight");
         final String command = StringArgumentType.getString(ctx, "command");

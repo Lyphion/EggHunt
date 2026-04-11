@@ -5,10 +5,9 @@ import dev.lyphium.egghunt.manager.EggManager;
 import dev.lyphium.egghunt.manager.ResourceManager;
 import dev.lyphium.egghunt.util.NamespacedKeyConstants;
 import io.papermc.paper.persistence.PersistentDataContainerView;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -18,12 +17,8 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.world.ChunkUnloadEvent;
-import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 
-import java.util.HashMap;
 import java.util.Random;
 
 public final class EntityListener implements Listener {
@@ -64,7 +59,7 @@ public final class EntityListener implements Listener {
         final boolean fake = container.has(NamespacedKeyConstants.FAKE_EGG_KEY);
         final boolean breakable = container.has(NamespacedKeyConstants.BREAKABLE_EGG_KEY);
 
-        boolean success = eggManager.handlePickup(player, item.getLocation(), fake, breakable);
+        final boolean success = eggManager.handlePickup(player, item.getLocation(), fake, breakable);
         if (!success) {
             item.setItemStack(ItemStack.empty());
         }
@@ -103,58 +98,31 @@ public final class EntityListener implements Listener {
         event.setUseItemInHand(Event.Result.DENY);
 
         // Remove 1 egg from inventory
-        final PlayerInventory inventory = player.getInventory();
         if (player.getGameMode() != GameMode.CREATIVE) {
             item.setAmount(item.getAmount() - 1);
         }
         // Player sound indicating usage
-        player.playSound(resourceManager.getOpenSound());
+        player.playSound(resourceManager.getOpenSound(), Sound.Emitter.self());
 
         // Get drop of the egg
         final EasterEggDrop drop = resourceManager.getRandomDrop();
-        final Location location = player.getLocation();
 
         // Handle item drop
         if (drop.getItemDrop() != null) {
             // Create and give item drop
             final int amount = random.nextInt(drop.getMinimumAmount(), drop.getMaximumAmount() + 1);
-            final ItemStack dropItem = drop.getItemDrop().clone();
-            dropItem.setAmount(amount);
-
-            // If player has no space in the inventory, drop it
-            final HashMap<Integer, ItemStack> remaining = inventory.addItem(dropItem);
-            for (final ItemStack remainingItem : remaining.values()) {
-                player.getWorld().dropItemNaturally(location, remainingItem, i -> i.setOwner(player.getUniqueId()));
-            }
-
+            final ItemStack dropItem = drop.getItemDrop().asQuantity(amount);
+            player.give(dropItem);
             return;
         }
 
         // Handle command drop
         if (drop.getCommandDrop() != null) {
             // Format command, replace placeholder
-            final String formatCommand = EasterEggDrop.getFormatedCommand(drop.getCommandDrop(), player);
+            final String formatCommand = EasterEggDrop.formatCommand(drop.getCommandDrop(), player);
 
             // Run command as console
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), formatCommand);
-        }
-    }
-
-    @EventHandler
-    private void onUnload(ChunkUnloadEvent event) {
-        for (final Entity entity : event.getChunk().getEntities()) {
-            if (entity.getPersistentDataContainer().has(NamespacedKeyConstants.NATURAL_EGG_KEY)) {
-                entity.remove();
-            }
-        }
-    }
-
-    @EventHandler
-    private void onUnload(EntitiesUnloadEvent event) {
-        for (final Entity entity : event.getChunk().getEntities()) {
-            if (entity.getPersistentDataContainer().has(NamespacedKeyConstants.NATURAL_EGG_KEY)) {
-                entity.remove();
-            }
         }
     }
 }

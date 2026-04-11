@@ -46,7 +46,7 @@ public final class EggHuntSpawnCommand implements SubCommand {
     }
 
     private int handleSelf(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         if (!(executor instanceof Player player)) {
             executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.spawn.only_player")));
@@ -65,7 +65,7 @@ public final class EggHuntSpawnCommand implements SubCommand {
     }
 
     private int handleOther(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         final List<Player> targets;
         try {

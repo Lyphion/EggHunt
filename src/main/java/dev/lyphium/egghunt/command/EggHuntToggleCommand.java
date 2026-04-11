@@ -48,7 +48,7 @@ public final class EggHuntToggleCommand implements SubCommand {
     }
 
     private int handleGlobal(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         eggManager.setActive(!eggManager.isActive());
 
@@ -62,7 +62,7 @@ public final class EggHuntToggleCommand implements SubCommand {
     }
 
     private int handlePlayer(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         final List<Player> targets;
         try {

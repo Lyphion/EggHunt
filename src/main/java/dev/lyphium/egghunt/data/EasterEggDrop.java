@@ -80,7 +80,7 @@ public final class EasterEggDrop {
      * @param player  Player targeting the command
      * @return Formated command.
      */
-    public static String getFormatedCommand(String command, Player player) {
+    public static String formatCommand(String command, Player player) {
         // Fast-forward if no placeholder has to be replaced
         if (!command.contains("@"))
             return command;
@@ -99,7 +99,7 @@ public final class EasterEggDrop {
                 if (other == player)
                     continue;
 
-                double temp = other.getLocation().distanceSquared(location);
+                final double temp = other.getLocation().distanceSquared(location);
                 if (temp < distanceSquared) {
                     target = other;
                     distanceSquared = temp;

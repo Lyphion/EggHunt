@@ -60,6 +60,12 @@ Sound:
     Source: neutral
     Volume: 1.0
     Pitch: 1.0
+  # Sound played when picking up an egg
+  Pickup:
+    Id: minecraft:entity.item.pickup
+    Source: neutral
+    Volume: 0.5
+    Pitch: 0.8
 
 # Valid blocks for egg spawning
 Locations:
@@ -90,3 +96,4 @@ Locations:
   - minecraft:large_fern
   - minecraft:pink_petals
   - minecraft:wildflowers
+  - minecraft:firefly_bush

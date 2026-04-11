@@ -50,7 +50,7 @@ public final class EggHuntReloadCommand implements SubCommand {
     }
 
     private int handle(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         try {
             eggManager.setActive(false);

@@ -13,7 +13,7 @@ import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -56,45 +56,52 @@ public final class EggHuntLeaderboardCommand implements SubCommand {
     }
 
     private int handle(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         // Leaderboard is calculated async to relax main thread
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             // Get leaderboard
-            final List<Tuple<String, Integer>> leaderboard = statisticManager.getLeaderboard(resourceManager.getLeaderboardSize());
+            final List<Pair<String, Integer>> leaderboard = statisticManager.getLeaderboard(resourceManager.getLeaderboardSize());
 
             executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.leaderboard.menu")));
 
             // Send top players
+            int lastRank = 0;
             for (int i = 0; i < leaderboard.size(); i++) {
-                final Tuple<String, Integer> statistic = leaderboard.get(i);
+                final Pair<String, Integer> statistic = leaderboard.get(i);
+                final int rank;
+                if (i > 0 && leaderboard.get(i - 1).getRight().equals(statistic.getRight())) {
+                    rank = lastRank;
+                } else {
+                    rank = lastRank = i + 1;
+                }
 
                 final TextComponent.Builder builder = Component.text()
                         .content("» ").color(NamedTextColor.GRAY)
-                        .append(Component.text("#" + (i + 1), ColorConstants.HIGHLIGHT))
+                        .append(Component.text("#" + rank, ColorConstants.HIGHLIGHT))
                         .append(Component.text(": ", NamedTextColor.GRAY))
-                        .append(Component.text(statistic.getA(), executor instanceof Player && statistic.getA().equals(executor.getName()) ? NamedTextColor.GREEN : NamedTextColor.WHITE))
+                        .append(Component.text(statistic.getLeft(), executor instanceof Player && statistic.getLeft().equals(executor.getName()) ? NamedTextColor.GREEN : NamedTextColor.WHITE))
                         .append(Component.text(" (", NamedTextColor.GRAY))
-                        .append(Component.text(statistic.getB(), NamedTextColor.RED))
+                        .append(Component.text(statistic.getRight(), NamedTextColor.RED))
                         .append(Component.text(")", NamedTextColor.GRAY));
 
                 executor.sendMessage(builder.build());
             }
 
             // If player is not contained, extend the leaderboard
-            if (executor instanceof Player player && leaderboard.stream().noneMatch(s -> s.getA().equals(executor.getName()))) {
-                final Tuple<Integer, Integer> statistic = statisticManager.getStatistic(player.getUniqueId());
+            if (executor instanceof Player player && leaderboard.stream().noneMatch(s -> s.getLeft().equals(executor.getName()))) {
+                final Pair<Integer, Integer> statistic = statisticManager.getStatistic(player.getUniqueId());
 
-                if (statistic.getA() == -1)
+                if (statistic.getLeft() == -1)
                     return;
 
                 final TextComponent.Builder builder = Component.text()
                         .content("» ").color(NamedTextColor.GRAY)
-                        .append(Component.text("#" + statistic.getA(), ColorConstants.HIGHLIGHT))
+                        .append(Component.text("#" + statistic.getLeft(), ColorConstants.HIGHLIGHT))
                         .append(Component.text(": ", NamedTextColor.GRAY))
                         .append(Component.text(player.getName(), NamedTextColor.GREEN))
                         .append(Component.text(" (", NamedTextColor.GRAY))
-                        .append(Component.text(statistic.getB(), NamedTextColor.RED))
+                        .append(Component.text(statistic.getRight(), NamedTextColor.RED))
                         .append(Component.text(")", NamedTextColor.GRAY));
 
                 executor.sendMessage(builder.build());

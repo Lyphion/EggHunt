@@ -44,7 +44,7 @@ public final class EggHuntFindCommand implements SubCommand {
     }
 
     private int handle(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = ctx.getSource().getExecutor() == null ? ctx.getSource().getSender() : ctx.getSource().getExecutor();
+        final CommandSender executor = SubCommand.getExecutor(ctx);
 
         if (!(executor instanceof Player player)) {
             executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.find.only_player")));

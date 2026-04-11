@@ -2,7 +2,7 @@ package dev.lyphium.egghunt.util;
 
 import dev.lyphium.egghunt.manager.StatisticManager;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -65,8 +65,8 @@ public final class EggHuntPlaceholderExpansion extends PlaceholderExpansion {
 
     private @Nullable String getPoints(@Nullable UUID uuid, String params) {
         if (params.equalsIgnoreCase(PLAYER_EGGS) && uuid != null) {
-            final Tuple<Integer, Integer> statistic = statisticManager.getStatistic(uuid);
-            return statistic.getB().toString();
+            final Pair<Integer, Integer> statistic = statisticManager.getStatistic(uuid);
+            return statistic.getRight().toString();
         } else if (params.equalsIgnoreCase(TOTAL_EGGS)) {
             return String.valueOf(statisticManager.getTotalPoints());
         }

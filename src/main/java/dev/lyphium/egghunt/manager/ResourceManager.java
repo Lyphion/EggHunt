@@ -44,7 +44,7 @@ public final class ResourceManager {
     private int totalWeight;
     private final List<EasterEggDrop> drops = new ArrayList<>();
 
-    private Sound spawnSound, openSound, leaderboardSound, breakSound;
+    private Sound spawnSound, openSound, leaderboardSound, breakSound, pickupSound;
 
     private int minimumRange, maximumRange;
     private int minimumDuration, maximumDuration;
@@ -72,6 +72,7 @@ public final class ResourceManager {
         openSound = Sound.sound(org.bukkit.Sound.BLOCK_SNIFFER_EGG_CRACK, Sound.Source.NEUTRAL, 1.0f, 1.0f);
         leaderboardSound = Sound.sound(org.bukkit.Sound.ENTITY_FIREWORK_ROCKET_TWINKLE_FAR, Sound.Source.NEUTRAL, 1.0f, 1.0f);
         breakSound = Sound.sound(org.bukkit.Sound.ENTITY_TURTLE_EGG_BREAK, Sound.Source.NEUTRAL, 1.0f, 1.0f);
+        pickupSound = Sound.sound(org.bukkit.Sound.ENTITY_ITEM_PICKUP, Sound.Source.NEUTRAL, 0.5F, 0.8F);
     }
 
     /**
@@ -246,6 +247,13 @@ public final class ResourceManager {
                 Sound.Source.NAMES.valueOr(config.getString("Sound.Break.Source", "neutral"), Sound.Source.NEUTRAL),
                 (float) config.getDouble("Sound.Break.Volume", 1.0),
                 (float) config.getDouble("Sound.Break.Pitch", 1.0)
+        );
+
+        pickupSound = Sound.sound(
+                Objects.requireNonNull(NamespacedKey.fromString(config.getString("Sound.Pickup.Id", "minecraft:entity.item.pickup"))),
+                Sound.Source.NAMES.valueOr(config.getString("Sound.Pickup.Source", "neutral"), Sound.Source.NEUTRAL),
+                (float) config.getDouble("Sound.Pickup.Volume", 0.5),
+                (float) config.getDouble("Sound.Pickup.Pitch", 0.8)
         );
 
         // Load valid blocks for eggs

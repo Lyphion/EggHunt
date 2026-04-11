@@ -2,11 +2,13 @@ package dev.lyphium.egghunt.manager;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
-import net.minecraft.util.Tuple;
+import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,9 +22,9 @@ public final class StatisticManager {
     /**
      * Comparer to sort list of ranking (highest score first)
      */
-    private static final Comparator<Tuple<UUID, Integer>> COMPARATOR = Comparator
-            .comparingInt((Tuple<UUID, Integer> e) -> -e.getB())
-            .thenComparing(Tuple::getA);
+    private static final Comparator<Pair<UUID, Integer>> COMPARATOR = Comparator
+            .comparingInt((Pair<UUID, Integer> e) -> -e.getRight())
+            .thenComparing(Pair::getLeft);
 
     /**
      * Period after which the statistics are saved. (If something changed)
@@ -39,7 +41,7 @@ public final class StatisticManager {
     /**
      * Sorted list, where the index is the rank.
      */
-    private final List<Tuple<UUID, Integer>> ranking = new ArrayList<>();
+    private final List<Pair<UUID, Integer>> ranking = new ArrayList<>();
 
     /**
      * Lock to ensure concurrent operation.
@@ -73,12 +75,12 @@ public final class StatisticManager {
             changed = true;
 
             // Remove old ranking entry (if exists)
-            final int oldIndex = Collections.binarySearch(ranking, new Tuple<>(uuid, total - points), COMPARATOR);
+            final int oldIndex = Collections.binarySearch(ranking, Pair.of(uuid, total - points), COMPARATOR);
             if (oldIndex >= 0)
                 ranking.remove(oldIndex);
 
             // Add new ranking entry
-            final Tuple<UUID, Integer> element = new Tuple<>(uuid, total);
+            final Pair<UUID, Integer> element = Pair.of(uuid, total);
             final int newIndex = Collections.binarySearch(ranking, element, COMPARATOR);
             ranking.add(~newIndex, element);
 
@@ -89,24 +91,31 @@ public final class StatisticManager {
     }
 
     /**
-     * Get statistic of player as tuple of rank and points.
+     * Get statistic of player as a pair of rank and points.
      *
      * @param uuid UUID of the player from whom the statistics should be loaded
      * @return Statistic of the player.
      */
-    public Tuple<Integer, Integer> getStatistic(UUID uuid) {
+    public Pair<Integer, Integer> getStatistic(UUID uuid) {
         lock.readLock().lock();
 
         try {
-            int points = statistics.getOrDefault(uuid, 0);
+            final int points = statistics.getOrDefault(uuid, 0);
 
             // If no points are scored -> no ranking
             if (points == 0)
-                return new Tuple<>(-1, 0);
+                return Pair.of(-1, 0);
 
             // Get ranking of player by the index in ranking
-            final int rank = Collections.binarySearch(ranking, new Tuple<>(uuid, points), COMPARATOR) + 1;
-            return new Tuple<>(rank, points);
+            int rank = Collections.binarySearch(ranking, Pair.of(uuid, points), COMPARATOR);
+            for (int i = rank - 1; i >= 0; i--) {
+                if (ranking.get(i).getRight() != rank)
+                    break;
+
+                rank--;
+            }
+
+            return Pair.of(rank + 1, points);
         } finally {
             lock.readLock().unlock();
         }
@@ -121,7 +130,7 @@ public final class StatisticManager {
         lock.readLock().lock();
 
         try {
-            return ranking.stream().mapToInt(Tuple::getB).sum();
+            return ranking.stream().mapToInt(Pair::getRight).sum();
         } finally {
             lock.readLock().unlock();
         }
@@ -133,14 +142,16 @@ public final class StatisticManager {
      * @param count Amount of players to query
      * @return List of top players.
      */
-    public List<Tuple<String, Integer>> getLeaderboard(int count) {
+    public List<Pair<String, Integer>> getLeaderboard(int count) {
         lock.readLock().lock();
 
-        final List<CompletableFuture<Tuple<String, Integer>>> futures;
+        final List<CompletableFuture<Pair<String, Integer>>> futures;
         try {
+            //noinspection NullableProblems
             futures = ranking.stream()
                     .limit(count)
-                    .map(e -> getName(e.getA()).thenApply(n -> new Tuple<>(n.orElse("ERROR"), e.getB())))
+                    .map(e -> getName(e.getLeft())
+                            .thenApply(n -> Pair.of(Objects.requireNonNullElse(n, "ERROR"), e.getRight())))
                     .toList();
         } finally {
             lock.readLock().unlock();
@@ -172,7 +183,7 @@ public final class StatisticManager {
                 final int points = config.getInt(key);
 
                 statistics.put(uuid, points);
-                ranking.add(new Tuple<>(uuid, points));
+                ranking.add(Pair.of(uuid, points));
             }
 
             // Recalculate ranking
@@ -217,17 +228,24 @@ public final class StatisticManager {
      * @param uuid UUID of player.
      * @return Optional name of the player.
      */
-    public static CompletableFuture<Optional<String>> getName(UUID uuid) {
+    public static CompletableFuture<@Nullable String> getName(UUID uuid) {
         final Player player = Bukkit.getPlayer(uuid);
         if (player != null)
-            return CompletableFuture.completedFuture(Optional.of(player.getName()));
+            return CompletableFuture.completedFuture(player.getName());
 
-        return getGameProfile(uuid).thenApply(g -> g.map(PlayerProfile::getName));
+        return getGameProfile(uuid).thenApply(p -> {
+            if (p != null) {
+                return p.getName();
+            }
+
+            final OfflinePlayer other = Bukkit.getOfflinePlayer(uuid);
+            return other.getName() != null && !other.getName().isEmpty() ? other.getName() : null;
+        });
     }
 
     @SuppressWarnings("UnstableApiUsage")
-    public static CompletableFuture<Optional<PlayerProfile>> getGameProfile(UUID uuid) {
-        return ResolvableProfile.resolvableProfile().uuid(uuid).build().resolve().thenApply(p -> p.isComplete() ? Optional.of(p) : Optional.empty());
+    public static CompletableFuture<@Nullable PlayerProfile> getGameProfile(UUID uuid) {
+        return ResolvableProfile.resolvableProfile().uuid(uuid).build().resolve().thenApply(p -> p.isComplete() ? p : null);
     }
 
 }
