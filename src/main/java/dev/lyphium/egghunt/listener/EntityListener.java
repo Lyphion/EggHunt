@@ -8,6 +8,8 @@ import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -19,6 +21,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Map;
 import java.util.Random;
 
 public final class EntityListener implements Listener {
@@ -112,7 +115,17 @@ public final class EntityListener implements Listener {
             // Create and give item drop
             final int amount = random.nextInt(drop.getMinimumAmount(), drop.getMaximumAmount() + 1);
             final ItemStack dropItem = drop.getItemDrop().asQuantity(amount);
-            player.give(dropItem);
+
+            // If player has no space in the inventory, drop it
+            final Map<Integer, ItemStack> remaining = player.getInventory().addItem(dropItem);
+            if (!remaining.isEmpty()) {
+                final Location location = player.getLocation();
+                final World world = player.getWorld();
+                for (final ItemStack remainingItem : remaining.values()) {
+                    world.dropItemNaturally(location, remainingItem, i -> i.setOwner(player.getUniqueId()));
+                }
+            }
+
             return;
         }
 

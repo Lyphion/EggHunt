@@ -542,7 +542,11 @@ public final class EggManager {
                 final boolean success = handlePickup(player, location, fake, breakable);
                 if (success) {
                     player.playSound(resourceManager.getPickupSound(), Sound.Emitter.self());
-                    player.give(egg);
+
+                    final Map<Integer, ItemStack> remaining = player.getInventory().addItem(egg);
+                    for (final ItemStack remainingItem : remaining.values()) {
+                        world.dropItemNaturally(location, remainingItem, i -> i.setOwner(player.getUniqueId()));
+                    }
                 }
 
                 toRemove.add(uuid);
