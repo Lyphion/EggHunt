@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockType;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.craftbukkit.entity.CraftItem;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.EquipmentSlot;
@@ -28,7 +29,11 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class EggManager {
 
@@ -37,6 +42,11 @@ public final class EggManager {
             .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
 
     public static final Vector ARMOR_STAND_OFFSET = new Vector(0, 1.67, 0);
+
+    /**
+     * Period after which the statistics are saved. (If something changed)
+     */
+    private static final int SAVE_PERIOD = 60 * 20;
 
     private final JavaPlugin plugin;
     private final ResourceManager resourceManager;
@@ -71,6 +81,22 @@ public final class EggManager {
     @Getter
     private final Set<UUID> blacklist = new HashSet<>();
 
+    /**
+     * Amount of times some drop was produced.
+     */
+    @Getter
+    private final Map<UUID, Integer> dropCount = new HashMap<>();
+
+    /**
+     * Lock to ensure concurrent operation.
+     */
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
+    /**
+     * Whether the statistics have changed.
+     */
+    private boolean changed;
+
     public EggManager(JavaPlugin plugin, ResourceManager resourceManager, StatisticManager statisticManager) {
         this.plugin = plugin;
         this.resourceManager = resourceManager;
@@ -79,6 +105,8 @@ public final class EggManager {
         Bukkit.getScheduler().runTaskTimer(plugin, this::handleSpawnUpdate, 20, 20);
         Bukkit.getScheduler().runTaskTimer(plugin, this::handleEggUpdate, 2, 2);
         Bukkit.getScheduler().runTaskTimer(plugin, this::handleRainingItems, 1, 1);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::saveStatistics, SAVE_PERIOD, SAVE_PERIOD);
+
         setActive(true);
     }
 
@@ -243,10 +271,11 @@ public final class EggManager {
         }
 
         // Get old rank of the player to compare it afterward.
-        final int oldRank = statisticManager.getStatistic(player.getUniqueId()).getLeft();
+        final UUID uniqueId = player.getUniqueId();
+        final int oldRank = statisticManager.getStatistic(uniqueId).getLeft();
 
         // Update statistic
-        final int count = statisticManager.addPoints(player.getUniqueId(), 1);
+        final int count = statisticManager.addPoints(uniqueId, 1);
 
         boolean shootFirework = false;
 
@@ -263,7 +292,7 @@ public final class EggManager {
         }
 
         // Check if player reached rank 1
-        final int newRank = statisticManager.getStatistic(player.getUniqueId()).getLeft();
+        final int newRank = statisticManager.getStatistic(uniqueId).getLeft();
         if (newRank == 1 && oldRank != newRank) {
             shootFirework = true;
 
@@ -302,8 +331,23 @@ public final class EggManager {
         return true;
     }
 
+    /**
+     * Reset the egg spawn timer for a player.
+     *
+     * @param uuid ID of the player.
+     */
     public void clearSpawnTimer(UUID uuid) {
         nextSpawns.remove(uuid);
+    }
+
+    /**
+     * Add '1' to the count for this drop.
+     *
+     * @param id ID of the drop
+     */
+    public void receiveDrop(UUID id) {
+        dropCount.merge(id, 1, Integer::sum);
+        changed = true;
     }
 
     /**
@@ -441,20 +485,16 @@ public final class EggManager {
      * Task to clean up raining items, and spawn particles.
      */
     private void handleRainingItems() {
-        if (rainItems.isEmpty())
-            return;
-
-        final List<UUID> toRemove = new ArrayList<>();
-
-        for (final UUID uuid : rainItems) {
+        for (int i = rainItems.size() - 1; i >= 0; i--) {
+            final UUID uuid = rainItems.get(i);
             final Entity entity = Bukkit.getEntity(uuid);
+
             if (entity == null || entity.isDead()) {
-                toRemove.add(uuid);
+                rainItems.remove(i);
                 continue;
             }
 
             final Location location = entity.getLocation();
-
             if (entity instanceof ArmorStand)
                 location.add(ARMOR_STAND_OFFSET);
 
@@ -487,32 +527,26 @@ public final class EggManager {
                 player.damage(1);
             }
 
-            toRemove.add(uuid);
+            rainItems.remove(i);
         }
-
-        rainItems.removeAll(toRemove);
     }
 
     /**
      * Task to collect and cleanup items.
      */
     private void handleEggUpdate() {
-        if (eggs.isEmpty())
-            return;
-
-        final List<UUID> toRemove = new ArrayList<>();
-
-        for (final UUID uuid : eggs) {
+        for (int i = eggs.size() - 1; i >= 0; i--) {
+            final UUID uuid = eggs.get(i);
             final Entity entity = Bukkit.getEntity(uuid);
 
             if (entity == null || entity.isDead()) {
-                toRemove.add(uuid);
+                eggs.remove(i);
                 continue;
             }
 
             if (entity.getTicksLived() >= resourceManager.getLifetime() * 20) {
                 entity.remove();
-                toRemove.add(uuid);
+                eggs.remove(i);
                 continue;
             }
 
@@ -530,7 +564,7 @@ public final class EggManager {
                 };
 
                 if (egg.isEmpty()) {
-                    toRemove.add(uuid);
+                    eggs.remove(i);
                     entity.remove();
                     break;
                 }
@@ -545,17 +579,15 @@ public final class EggManager {
 
                     final Map<Integer, ItemStack> remaining = player.getInventory().addItem(egg);
                     for (final ItemStack remainingItem : remaining.values()) {
-                        world.dropItemNaturally(location, remainingItem, i -> i.setOwner(player.getUniqueId()));
+                        world.dropItemNaturally(location, remainingItem, item -> item.setOwner(player.getUniqueId()));
                     }
                 }
 
-                toRemove.add(uuid);
+                eggs.remove(i);
                 entity.remove();
                 break;
             }
         }
-
-        eggs.removeAll(toRemove);
     }
 
     /**
@@ -636,5 +668,60 @@ public final class EggManager {
         final int maxDistanceSquare = resourceManager.getMaximumRange() * resourceManager.getMaximumRange();
 
         return distanceSquare >= minDistanceSquare && distanceSquare <= maxDistanceSquare;
+    }
+
+    /**
+     * Load statistic from file.
+     */
+    public void loadStatistics() {
+        lock.writeLock().lock();
+
+        // Save default config
+        final File file = new File(plugin.getDataFolder(), "drop_statistics.yml");
+        var config = YamlConfiguration.loadConfiguration(file);
+
+        try {
+            // Clear old statistic
+            dropCount.clear();
+
+            // Load new values
+            for (final String key : config.getKeys(false)) {
+                final UUID uuid = UUID.fromString(key);
+                final int count = config.getInt(key);
+
+                dropCount.put(uuid, count);
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Save statistic to file.
+     */
+    public void saveStatistics() {
+        // If nothing changed -> nothing to do
+        if (!changed)
+            return;
+
+        lock.readLock().lock();
+        final YamlConfiguration config = new YamlConfiguration();
+
+        try {
+            for (final Map.Entry<UUID, Integer> entry : dropCount.entrySet()) {
+                config.set(entry.getKey().toString(), entry.getValue());
+            }
+        } finally {
+            lock.readLock().unlock();
+        }
+
+        // Save configs
+        try {
+            final File file = new File(plugin.getDataFolder(), "drop_statistics.yml");
+            config.save(file);
+            changed = false;
+        } catch (IOException e) {
+            plugin.getLogger().warning("Failed to save configs");
+        }
     }
 }

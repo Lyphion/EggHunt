@@ -31,7 +31,7 @@ public final class EggHuntCommand {
             StatisticManager statisticManager
     ) {
         subCommands = new SubCommand[]{
-                new EggHuntDropsCommand(resourceManager),
+                new EggHuntDropsCommand(resourceManager, eggManager),
                 new EggHuntFakeCommand(eggManager),
                 new EggHuntFindCommand(resourceManager),
                 new EggHuntHelpCommand(this),

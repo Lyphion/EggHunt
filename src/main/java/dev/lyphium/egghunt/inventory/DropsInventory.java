@@ -1,6 +1,8 @@
 package dev.lyphium.egghunt.inventory;
 
+import dev.lyphium.egghunt.data.CommandEasterEggDrop;
 import dev.lyphium.egghunt.data.EasterEggDrop;
+import dev.lyphium.egghunt.data.ItemEasterEggDrop;
 import dev.lyphium.egghunt.manager.ResourceManager;
 import dev.lyphium.egghunt.util.ColorConstants;
 import dev.lyphium.egghunt.util.NamespacedKeyConstants;
@@ -23,6 +25,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Function;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class DropsInventory implements InventoryHolder {
@@ -32,12 +35,14 @@ public final class DropsInventory implements InventoryHolder {
     @Getter
     private final Inventory inventory;
     private final ResourceManager resourceManager;
+    private final Function<UUID, Integer> dropCount;
     private final Locale locale;
 
     private int page;
 
-    public DropsInventory(ResourceManager resourceManager, Locale locale) {
+    public DropsInventory(ResourceManager resourceManager, Function<UUID, Integer> dropCount, Locale locale) {
         this.resourceManager = resourceManager;
+        this.dropCount = dropCount;
         this.locale = locale;
         this.inventory = Bukkit.createInventory(this, PAGE_SIZE + 9, Component.translatable("egghunt.inventory.drops.title"));
 
@@ -77,82 +82,91 @@ public final class DropsInventory implements InventoryHolder {
         inventory.clear();
         for (int i = startIndex; i < endIndex; i++) {
             final EasterEggDrop drop = drops.get(i);
-            if (drop.getItemDrop() != null) {
-                final ItemStack item = drop.getItemDrop().asOne();
+            switch (drop) {
+                case CommandEasterEggDrop commandDrop -> {
+                    final ItemStack item = new ItemStack(Material.PAPER);
 
-                // Add tag to enable easy deletion
-                item.editPersistentDataContainer(container -> container.set(NamespacedKeyConstants.DROP_ID_KEY, PersistentDataType.STRING, drop.getUuid().toString()));
+                    // Add tag to enable easy deletion
+                    item.editPersistentDataContainer(container -> {
+                        container.set(NamespacedKeyConstants.DROP_ID_KEY, PersistentDataType.STRING, drop.id().toString());
+                        container.set(NamespacedKeyConstants.COMMAND_DROP_KEY, PersistentDataType.STRING, commandDrop.command());
+                    });
 
-                // Modify item to include description
-                final List<Component> lore = item.hasData(DataComponentTypes.LORE)
-                        ? new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines())
-                        : new ArrayList<>();
+                    item.setData(DataComponentTypes.ITEM_NAME, Component.translatable("advMode.command", ColorConstants.HIGHLIGHT));
+                    item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
 
-                if (!lore.isEmpty())
+                    // Modify item to include description
+                    final List<Component> lore = new ArrayList<>();
+
+                    // Add command as core
+                    lore.add(Component.text("» ", NamedTextColor.GRAY).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+                            .append(Component.translatable(commandDrop.command(), NamedTextColor.WHITE).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)));
                     lore.add(Component.empty());
 
-                // Add description of amount and weight
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.amount",
-                                Argument.numeric("minimum", drop.getMinimumAmount()),
-                                Argument.numeric("maximum", drop.getMaximumAmount()))
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.weight",
-                                Argument.numeric("weight", drop.getWeight()))
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    // Add description of amount and weight
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.weight",
+                                    Argument.numeric("weight", drop.weight()))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
 
-                final String probability = String.format(Locale.ENGLISH, "%.3f", 100.0 * drop.getWeight() / resourceManager.getTotalWeight());
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.probability",
-                                Argument.string("probability", probability))
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    final String probability = String.format(Locale.ENGLISH, "%.3f", 100.0 * drop.weight() / resourceManager.getTotalWeight());
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.probability",
+                                    Argument.string("probability", probability))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.count",
+                                    Argument.numeric("count", dropCount.apply(drop.id())))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
 
-                lore.add(Component.empty());
+                    lore.add(Component.empty());
 
-                // Add description on how to delete it
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.eggs.delete")
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    // Add description on how to delete it
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.eggs.delete")
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
 
-                item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+                    item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
 
-                inventory.setItem(i - startIndex, item);
-            } else if (drop.getCommandDrop() != null) {
-                final ItemStack item = new ItemStack(Material.PAPER);
+                    inventory.setItem(i - startIndex, item);
+                }
+                case ItemEasterEggDrop itemDrop -> {
+                    final ItemStack item = itemDrop.item().asOne();
 
-                // Add tag to enable easy deletion
-                item.editPersistentDataContainer(container -> {
-                    container.set(NamespacedKeyConstants.DROP_ID_KEY, PersistentDataType.STRING, drop.getUuid().toString());
-                    container.set(NamespacedKeyConstants.COMMAND_DROP_KEY, PersistentDataType.STRING, drop.getCommandDrop());
-                });
+                    // Add tag to enable easy deletion
+                    item.editPersistentDataContainer(container -> container.set(NamespacedKeyConstants.DROP_ID_KEY, PersistentDataType.STRING, drop.id().toString()));
 
-                item.setData(DataComponentTypes.ITEM_NAME, Component.translatable("advMode.command", ColorConstants.HIGHLIGHT));
-                item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+                    // Modify item to include description
+                    final List<Component> lore = item.hasData(DataComponentTypes.LORE)
+                            ? new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines())
+                            : new ArrayList<>();
 
-                // Modify item to include description
-                final List<Component> lore = new ArrayList<>();
+                    if (!lore.isEmpty())
+                        lore.add(Component.empty());
 
-                // Add command as core
-                lore.add(Component.text("» ", NamedTextColor.GRAY).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
-                        .append(Component.translatable(drop.getCommandDrop(), NamedTextColor.WHITE).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)));
-                lore.add(Component.empty());
+                    // Add description of amount and weight
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.amount",
+                                    Argument.numeric("minimum", itemDrop.minimumAmount()),
+                                    Argument.numeric("maximum", itemDrop.maximumAmount()))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.weight",
+                                    Argument.numeric("weight", drop.weight()))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
 
-                // Add description of amount and weight
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.weight",
-                                Argument.numeric("weight", drop.getWeight()))
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    final String probability = String.format(Locale.ENGLISH, "%.3f", 100.0 * drop.weight() / resourceManager.getTotalWeight());
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.probability",
+                                    Argument.string("probability", probability))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.count",
+                                    Argument.numeric("count", dropCount.apply(drop.id())))
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
 
-                final String probability = String.format(Locale.ENGLISH, "%.3f", 100.0 * drop.getWeight() / resourceManager.getTotalWeight());
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.probability",
-                                Argument.string("probability", probability))
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    lore.add(Component.empty());
 
-                lore.add(Component.empty());
+                    // Add description on how to delete it
+                    lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.eggs.delete")
+                            .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
 
-                // Add description on how to delete it
-                lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.eggs.delete")
-                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE), locale));
+                    item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
 
-                item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
-
-                inventory.setItem(i - startIndex, item);
+                    inventory.setItem(i - startIndex, item);
+                }
             }
         }
 
@@ -228,7 +242,7 @@ public final class DropsInventory implements InventoryHolder {
         item.editPersistentDataContainer(c -> c.remove(NamespacedKeyConstants.DROP_ID_KEY));
 
         final List<Component> lore = new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines());
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
             lore.removeLast();
         if (!lore.isEmpty())
             lore.removeLast();

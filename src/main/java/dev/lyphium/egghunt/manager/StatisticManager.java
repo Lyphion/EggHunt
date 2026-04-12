@@ -72,7 +72,6 @@ public final class StatisticManager {
         try {
             // Update total points
             final int total = statistics.merge(uuid, points, Integer::sum);
-            changed = true;
 
             // Remove old ranking entry (if exists)
             final int oldIndex = Collections.binarySearch(ranking, Pair.of(uuid, total - points), COMPARATOR);
@@ -83,6 +82,7 @@ public final class StatisticManager {
             final Pair<UUID, Integer> element = Pair.of(uuid, total);
             final int newIndex = Collections.binarySearch(ranking, element, COMPARATOR);
             ranking.add(~newIndex, element);
+            changed = true;
 
             return total;
         } finally {
@@ -218,7 +218,7 @@ public final class StatisticManager {
             config.save(file);
             changed = false;
         } catch (IOException e) {
-            plugin.getLogger().warning("Failed to save configs");
+            plugin.getLogger().warning("Failed to save statistics");
         }
     }
 

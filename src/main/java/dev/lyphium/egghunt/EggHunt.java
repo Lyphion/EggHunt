@@ -30,6 +30,7 @@ public final class EggHunt extends JavaPlugin {
 
         resourceManager.loadResources();
         statisticManager.loadStatistics();
+        eggManager.loadStatistics();
 
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new EggHuntPlaceholderExpansion(this, statisticManager).register();
@@ -44,6 +45,7 @@ public final class EggHunt extends JavaPlugin {
     @Override
     public void onDisable() {
         statisticManager.saveStatistics();
+        eggManager.saveStatistics();
         eggManager.removeAllEggs();
 
         Bukkit.getOnlinePlayers().stream()

@@ -1,6 +1,6 @@
 package dev.lyphium.egghunt.listener;
 
-import dev.lyphium.egghunt.data.EasterEggDrop;
+import dev.lyphium.egghunt.data.CommandEasterEggDrop;
 import dev.lyphium.egghunt.inventory.DropsInventory;
 import dev.lyphium.egghunt.inventory.EasterEggInventory;
 import dev.lyphium.egghunt.util.OneOf;
@@ -118,7 +118,7 @@ public final class InventoryListener implements Listener {
                 }
                 // Otherwise format command and run as console
                 else if (human instanceof Player player) {
-                    final String formatCommand = EasterEggDrop.formatCommand(Objects.requireNonNull(drop.getSecond()), player);
+                    final String formatCommand = CommandEasterEggDrop.formatCommand(Objects.requireNonNull(drop.getSecond()), player);
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), formatCommand);
                 }
             }

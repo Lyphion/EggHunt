@@ -1,7 +1,9 @@
 package dev.lyphium.egghunt.manager;
 
+import dev.lyphium.egghunt.data.CommandEasterEggDrop;
 import dev.lyphium.egghunt.data.EasterEggDrop;
 import dev.lyphium.egghunt.data.EntityMode;
+import dev.lyphium.egghunt.data.ItemEasterEggDrop;
 import lombok.AccessLevel;
 import lombok.Getter;
 import net.kyori.adventure.key.Key;
@@ -32,6 +34,7 @@ public final class ResourceManager {
      * Saving delay.
      */
     public static final int SAVE_DELAY = 20 * 2;
+    private static final UUID EMPTY_ID = new UUID(0, 0);
 
     @Getter(AccessLevel.NONE)
     private final JavaPlugin plugin;
@@ -128,17 +131,17 @@ public final class ResourceManager {
         // Check if at least one item is registered
         if (totalWeight == 0)
             // Backup if no drops are registered
-            return new EasterEggDrop(new ItemStack(Material.COOKIE), 1, 1, 1);
+            return new ItemEasterEggDrop(EMPTY_ID, new ItemStack(Material.COOKIE), 1, 1, 1);
 
         int index = random.nextInt(totalWeight);
 
         // Find drop where the index is smaller the weight
         for (final EasterEggDrop drop : drops) {
-            if (index < drop.getWeight()) {
+            if (index < drop.weight()) {
                 return drop;
             }
 
-            index -= drop.getWeight();
+            index -= drop.weight();
         }
 
         // Should never happen
@@ -154,10 +157,10 @@ public final class ResourceManager {
         drops.add(drop);
 
         // Sort drops by weight
-        drops.sort(Comparator.comparingInt(EasterEggDrop::getWeight).reversed());
+        drops.sort(Comparator.comparingInt(EasterEggDrop::weight).reversed());
 
         // Calculate sum of all weight of all drops for drop change
-        totalWeight = drops.stream().mapToInt(EasterEggDrop::getWeight).sum();
+        totalWeight = drops.stream().mapToInt(EasterEggDrop::weight).sum();
 
         saveResources();
     }
@@ -169,10 +172,10 @@ public final class ResourceManager {
      */
     public void removeDrop(UUID uuid) {
         // Remove matching drop
-        drops.removeIf(drop -> drop.getUuid().equals(uuid));
+        drops.removeIf(drop -> drop.id().equals(uuid));
 
         // Calculate sum of all weight of all drops for drop change
-        totalWeight = drops.stream().mapToInt(EasterEggDrop::getWeight).sum();
+        totalWeight = drops.stream().mapToInt(EasterEggDrop::weight).sum();
 
         saveResources();
     }
@@ -277,6 +280,8 @@ public final class ResourceManager {
             }
         }
 
+        boolean save = false;
+
         // Load Item drops from eggs
         drops.clear();
         for (final Object o : dropsConfig.getList("Items", List.of())) {
@@ -287,12 +292,22 @@ public final class ResourceManager {
             if (item == null)
                 continue;
 
+            UUID id = UUID.randomUUID();
+            final String idString = map.get("Id") instanceof String s ? s : null;
+            save |= idString == null;
+
+            try {
+                id = idString != null ? UUID.fromString(idString) : UUID.randomUUID();
+            } catch (Exception ex) {
+                plugin.getLogger().log(Level.WARNING, "Replacing invalid drop id " + idString, ex);
+            }
+
             final int minimum = map.get("Minimum") instanceof Number n ? n.intValue() : 1;
             final int maximum = map.get("Maximum") instanceof Number n ? n.intValue() : 1;
             final int weight = map.get("Weight") instanceof Number n ? n.intValue() : 1;
 
             try {
-                drops.add(new EasterEggDrop(Bukkit.getItemFactory().createItemStack(item), minimum, maximum, weight));
+                drops.add(new ItemEasterEggDrop(id, Bukkit.getItemFactory().createItemStack(item), minimum, maximum, weight));
             } catch (final Exception ex) {
                 plugin.getLogger().log(Level.WARNING, "Could not load drop " + o, ex);
             }
@@ -307,18 +322,31 @@ public final class ResourceManager {
             if (command == null)
                 continue;
 
+            UUID id = UUID.randomUUID();
+            final String idString = map.get("Id") instanceof String s ? s : null;
+            save |= idString == null;
+
+            try {
+                id = idString != null ? UUID.fromString(idString) : UUID.randomUUID();
+            } catch (Exception ex) {
+                plugin.getLogger().log(Level.WARNING, "Replacing invalid " + idString, ex);
+            }
+
             final int weight = map.get("Weight") instanceof Number n ? n.intValue() : 1;
 
-            drops.add(new EasterEggDrop(command, weight));
+            drops.add(new CommandEasterEggDrop(id, command, weight));
         }
 
         // Sort drops by weight
-        drops.sort(Comparator.comparingInt(EasterEggDrop::getWeight).reversed());
+        drops.sort(Comparator.comparingInt(EasterEggDrop::weight).reversed());
 
         // Calculate sum of all weight of all drops for drop change
-        totalWeight = drops.stream().mapToInt(EasterEggDrop::getWeight).sum();
+        totalWeight = drops.stream().mapToInt(EasterEggDrop::weight).sum();
 
         registerLanguages();
+
+        if (save)
+            saveResources();
     }
 
     /**
@@ -374,20 +402,23 @@ public final class ResourceManager {
         final List<Map<String, Object>> commandDrops = new ArrayList<>();
 
         for (final EasterEggDrop drop : drops) {
-            if (drop.getItemDrop() != null) {
-                final HashMap<String, Object> map = new HashMap<>();
-                map.put("Item", drop.getItemDrop().getType().key() + drop.getItemDrop().getItemMeta().getAsComponentString());
-                map.put("Minimum", drop.getMinimumAmount());
-                map.put("Maximum", drop.getMaximumAmount());
-                map.put("Weight", drop.getWeight());
-
-                itemDrops.add(map);
-            } else if (drop.getCommandDrop() != null) {
-                final HashMap<String, Object> map = new HashMap<>();
-                map.put("Command", drop.getCommandDrop());
-                map.put("Weight", drop.getWeight());
-
-                commandDrops.add(map);
+            switch (drop) {
+                case CommandEasterEggDrop commandDrop -> {
+                    final Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("Id", commandDrop.id().toString());
+                    map.put("Command", commandDrop.command());
+                    map.put("Weight", commandDrop.weight());
+                    commandDrops.add(map);
+                }
+                case ItemEasterEggDrop itemDrop -> {
+                    final Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("Id", itemDrop.id().toString());
+                    map.put("Item", itemDrop.item().getType().key() + itemDrop.item().getItemMeta().getAsComponentString());
+                    map.put("Minimum", itemDrop.minimumAmount());
+                    map.put("Maximum", itemDrop.maximumAmount());
+                    map.put("Weight", itemDrop.weight());
+                    itemDrops.add(map);
+                }
             }
         }
 

@@ -6,8 +6,11 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.lyphium.egghunt.data.CommandEasterEggDrop;
 import dev.lyphium.egghunt.data.EasterEggDrop;
+import dev.lyphium.egghunt.data.ItemEasterEggDrop;
 import dev.lyphium.egghunt.inventory.DropsInventory;
+import dev.lyphium.egghunt.manager.EggManager;
 import dev.lyphium.egghunt.manager.ResourceManager;
 import dev.lyphium.egghunt.util.PermissionConstants;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -34,9 +37,11 @@ public final class EggHuntDropsCommand implements SubCommand {
     private final Component description = Component.translatable("egghunt.command.egghunt.drops.description");
 
     private final ResourceManager resourceManager;
+    private final EggManager eggManager;
 
-    public EggHuntDropsCommand(ResourceManager resourceManager) {
+    public EggHuntDropsCommand(ResourceManager resourceManager, EggManager eggManager) {
         this.resourceManager = resourceManager;
+        this.eggManager = eggManager;
     }
 
     public LiteralCommandNode<CommandSourceStack> construct() {
@@ -73,7 +78,7 @@ public final class EggHuntDropsCommand implements SubCommand {
             return Command.SINGLE_SUCCESS;
         }
 
-        player.openInventory(new DropsInventory(resourceManager, player.locale()).getInventory());
+        player.openInventory(new DropsInventory(resourceManager, id -> eggManager.getDropCount().getOrDefault(id, 0), player.locale()).getInventory());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -100,7 +105,7 @@ public final class EggHuntDropsCommand implements SubCommand {
             return Command.SINGLE_SUCCESS;
         }
 
-        final EasterEggDrop drop = new EasterEggDrop(item, amount.lowerEndpoint(), amount.upperEndpoint(), weight);
+        final EasterEggDrop drop = new ItemEasterEggDrop(item, amount.lowerEndpoint(), amount.upperEndpoint(), weight);
         resourceManager.addDrop(drop);
 
         player.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
@@ -124,7 +129,7 @@ public final class EggHuntDropsCommand implements SubCommand {
             return Command.SINGLE_SUCCESS;
         }
 
-        final EasterEggDrop drop = new EasterEggDrop(item, amount.lowerEndpoint(), amount.upperEndpoint(), weight);
+        final EasterEggDrop drop = new ItemEasterEggDrop(item, amount.lowerEndpoint(), amount.upperEndpoint(), weight);
         resourceManager.addDrop(drop);
 
         executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
@@ -138,7 +143,7 @@ public final class EggHuntDropsCommand implements SubCommand {
         final int weight = IntegerArgumentType.getInteger(ctx, "weight");
         final String command = StringArgumentType.getString(ctx, "command");
 
-        final EasterEggDrop drop = new EasterEggDrop(command, weight);
+        final EasterEggDrop drop = new CommandEasterEggDrop(command, weight);
         resourceManager.addDrop(drop);
 
         executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));

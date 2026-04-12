@@ -20,10 +20,7 @@ public final class EggHuntPlaceholderExpansion extends PlaceholderExpansion {
 
     private final StatisticManager statisticManager;
 
-    public EggHuntPlaceholderExpansion(
-            JavaPlugin plugin,
-            StatisticManager statisticManager
-    ) {
+    public EggHuntPlaceholderExpansion(JavaPlugin plugin, StatisticManager statisticManager) {
         this.plugin = plugin;
         this.statisticManager = statisticManager;
     }

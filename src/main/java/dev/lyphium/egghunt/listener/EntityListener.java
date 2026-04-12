@@ -1,6 +1,8 @@
 package dev.lyphium.egghunt.listener;
 
+import dev.lyphium.egghunt.data.CommandEasterEggDrop;
 import dev.lyphium.egghunt.data.EasterEggDrop;
+import dev.lyphium.egghunt.data.ItemEasterEggDrop;
 import dev.lyphium.egghunt.manager.EggManager;
 import dev.lyphium.egghunt.manager.ResourceManager;
 import dev.lyphium.egghunt.util.NamespacedKeyConstants;
@@ -22,11 +24,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Map;
-import java.util.Random;
 
 public final class EntityListener implements Listener {
-
-    private final Random random = new Random(System.currentTimeMillis());
 
     private final ResourceManager resourceManager;
     private final EggManager eggManager;
@@ -109,33 +108,29 @@ public final class EntityListener implements Listener {
 
         // Get drop of the egg
         final EasterEggDrop drop = resourceManager.getRandomDrop();
+        if (drop.id().version() != 0)
+            eggManager.receiveDrop(drop.id());
 
-        // Handle item drop
-        if (drop.getItemDrop() != null) {
-            // Create and give item drop
-            final int amount = random.nextInt(drop.getMinimumAmount(), drop.getMaximumAmount() + 1);
-            final ItemStack dropItem = drop.getItemDrop().asQuantity(amount);
+        switch (drop) {
+            case CommandEasterEggDrop commandDrop -> {
+                // Format command, replace placeholder
+                final String formatCommand = commandDrop.formattedCommand(player);
 
-            // If player has no space in the inventory, drop it
-            final Map<Integer, ItemStack> remaining = player.getInventory().addItem(dropItem);
-            if (!remaining.isEmpty()) {
-                final Location location = player.getLocation();
-                final World world = player.getWorld();
-                for (final ItemStack remainingItem : remaining.values()) {
-                    world.dropItemNaturally(location, remainingItem, i -> i.setOwner(player.getUniqueId()));
+                // Run command as console
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), formatCommand);
+            }
+            case ItemEasterEggDrop itemDrop -> {
+                // If player has no space in the inventory, drop it
+                final Map<Integer, ItemStack> remaining = player.getInventory().addItem(itemDrop.getRandomItemAmount());
+
+                if (!remaining.isEmpty()) {
+                    final Location location = player.getLocation();
+                    final World world = player.getWorld();
+                    for (final ItemStack remainingItem : remaining.values()) {
+                        world.dropItemNaturally(location, remainingItem, i -> i.setOwner(player.getUniqueId()));
+                    }
                 }
             }
-
-            return;
-        }
-
-        // Handle command drop
-        if (drop.getCommandDrop() != null) {
-            // Format command, replace placeholder
-            final String formatCommand = EasterEggDrop.formatCommand(drop.getCommandDrop(), player);
-
-            // Run command as console
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), formatCommand);
         }
     }
 }
