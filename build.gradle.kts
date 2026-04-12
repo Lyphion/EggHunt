@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "dev.lyphium"
-version = "1.6.0"
+version = "1.6.1"
 description = "Simple Easter egg hunt plugin"
 
 repositories {

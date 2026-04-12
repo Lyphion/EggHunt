@@ -41,10 +41,15 @@ public record ItemEasterEggDrop(UUID id, ItemStack item, int minimumAmount, int 
      */
     public ItemEasterEggDrop(UUID id, ItemStack item, int minimumAmount, int maximumAmount, int weight) {
         this.id = id;
-        this.item = item;
+        this.item = item.asOne();
         this.minimumAmount = minimumAmount;
         this.maximumAmount = maximumAmount;
         this.weight = Math.max(1, weight);
+    }
+
+    @Override
+    public ItemStack item() {
+        return item.clone();
     }
 
     /**

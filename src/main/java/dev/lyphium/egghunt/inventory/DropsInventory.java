@@ -127,7 +127,7 @@ public final class DropsInventory implements InventoryHolder {
                     inventory.setItem(i - startIndex, item);
                 }
                 case ItemEasterEggDrop itemDrop -> {
-                    final ItemStack item = itemDrop.item().asOne();
+                    final ItemStack item = itemDrop.item();
 
                     // Add tag to enable easy deletion
                     item.editPersistentDataContainer(container -> container.set(NamespacedKeyConstants.DROP_ID_KEY, PersistentDataType.STRING, drop.id().toString()));

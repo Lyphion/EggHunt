@@ -292,14 +292,16 @@ public final class ResourceManager {
             if (item == null)
                 continue;
 
-            UUID id = UUID.randomUUID();
             final String idString = map.get("Id") instanceof String s ? s : null;
             save |= idString == null;
 
+            UUID id;
             try {
                 id = idString != null ? UUID.fromString(idString) : UUID.randomUUID();
             } catch (Exception ex) {
                 plugin.getLogger().log(Level.WARNING, "Replacing invalid drop id " + idString, ex);
+                id = UUID.randomUUID();
+                save = true;
             }
 
             final int minimum = map.get("Minimum") instanceof Number n ? n.intValue() : 1;
@@ -322,14 +324,16 @@ public final class ResourceManager {
             if (command == null)
                 continue;
 
-            UUID id = UUID.randomUUID();
             final String idString = map.get("Id") instanceof String s ? s : null;
             save |= idString == null;
 
+            UUID id;
             try {
                 id = idString != null ? UUID.fromString(idString) : UUID.randomUUID();
             } catch (Exception ex) {
-                plugin.getLogger().log(Level.WARNING, "Replacing invalid " + idString, ex);
+                plugin.getLogger().log(Level.WARNING, "Replacing invalid drop id " + idString, ex);
+                id = UUID.randomUUID();
+                save = true;
             }
 
             final int weight = map.get("Weight") instanceof Number n ? n.intValue() : 1;
@@ -359,32 +363,6 @@ public final class ResourceManager {
         // Delay saving, if multiple edits are made
         // Run saving asynchronously
         saveTask = Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, this::saveResourceHandle, SAVE_DELAY);
-    }
-
-    /**
-     * Register languages from language files.
-     */
-    private void registerLanguages() {
-        if (translationStore != null)
-            GlobalTranslator.translator().removeSource(translationStore);
-
-        translationStore = MiniMessageTranslationStore.create(Key.key("egghunt"));
-        translationStore.defaultLocale(languageOverride.equals("german") ? Locale.GERMAN : Locale.ENGLISH);
-
-        if (languageOverride.equals("german")) {
-            final ResourceBundle bundle = ResourceBundle.getBundle("egghunt", Locale.GERMAN);
-            translationStore.registerAll(Locale.GERMAN, bundle, true);
-        } else if (languageOverride.equals("english")) {
-            final ResourceBundle bundle = ResourceBundle.getBundle("egghunt", Locale.ENGLISH);
-            translationStore.registerAll(Locale.ENGLISH, bundle, true);
-        } else {
-            ResourceBundle bundle = ResourceBundle.getBundle("egghunt", Locale.ENGLISH);
-            translationStore.registerAll(Locale.ENGLISH, bundle, true);
-            bundle = ResourceBundle.getBundle("egghunt", Locale.GERMAN);
-            translationStore.registerAll(Locale.GERMAN, bundle, true);
-        }
-
-        GlobalTranslator.translator().addSource(translationStore);
     }
 
     /**
@@ -435,6 +413,32 @@ public final class ResourceManager {
         } catch (IOException e) {
             plugin.getLogger().warning("Failed to save configs");
         }
+    }
+
+    /**
+     * Register languages from language files.
+     */
+    private void registerLanguages() {
+        if (translationStore != null)
+            GlobalTranslator.translator().removeSource(translationStore);
+
+        translationStore = MiniMessageTranslationStore.create(Key.key("egghunt"));
+        translationStore.defaultLocale(languageOverride.equals("german") ? Locale.GERMAN : Locale.ENGLISH);
+
+        if (languageOverride.equals("german")) {
+            final ResourceBundle bundle = ResourceBundle.getBundle("egghunt", Locale.GERMAN);
+            translationStore.registerAll(Locale.GERMAN, bundle, true);
+        } else if (languageOverride.equals("english")) {
+            final ResourceBundle bundle = ResourceBundle.getBundle("egghunt", Locale.ENGLISH);
+            translationStore.registerAll(Locale.ENGLISH, bundle, true);
+        } else {
+            ResourceBundle bundle = ResourceBundle.getBundle("egghunt", Locale.ENGLISH);
+            translationStore.registerAll(Locale.ENGLISH, bundle, true);
+            bundle = ResourceBundle.getBundle("egghunt", Locale.GERMAN);
+            translationStore.registerAll(Locale.GERMAN, bundle, true);
+        }
+
+        GlobalTranslator.translator().addSource(translationStore);
     }
 
     /**
