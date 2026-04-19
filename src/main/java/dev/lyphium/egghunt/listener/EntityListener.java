@@ -108,8 +108,7 @@ public final class EntityListener implements Listener {
 
         // Get drop of the egg
         final EasterEggDrop drop = resourceManager.getRandomDrop();
-        if (drop.id().version() != 0)
-            eggManager.receiveDrop(drop.id());
+        eggManager.receiveDrop(drop.id());
 
         switch (drop) {
             case CommandEasterEggDrop commandDrop -> {

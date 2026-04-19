@@ -101,7 +101,7 @@ public record CommandEasterEggDrop(UUID id, String command, int weight) implemen
         } else if (command.endsWith(" @n")) {
             formatted = command.substring(0, command.length() - 2) + target.getName();
         } else {
-            return command;
+            formatted = command;
         }
 
         // Handle inline placeholders
