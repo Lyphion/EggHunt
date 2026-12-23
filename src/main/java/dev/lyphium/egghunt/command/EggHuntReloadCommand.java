@@ -1,6 +1,5 @@
 package dev.lyphium.egghunt.command;
 
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lyphium.egghunt.manager.EggManager;
@@ -10,12 +9,10 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
-import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.logging.Level;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntReloadCommand implements SubCommand {
 
     @Getter
@@ -50,19 +47,17 @@ public final class EggHuntReloadCommand implements SubCommand {
     }
 
     private int handle(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         try {
             eggManager.setActive(false);
             resourceManager.loadResources();
             eggManager.setActive(true);
 
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.reload.success")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.reload.success")));
+            return 1;
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to reload configurations", e);
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.reload.failure")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.reload.failure")));
+            return 0;
         }
-
-        return Command.SINGLE_SUCCESS;
     }
 }

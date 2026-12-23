@@ -56,7 +56,7 @@ public final class EggHunt extends JavaPlugin {
     }
 
     private void registerCommands() {
-        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> {
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> {
             final Commands registrar = commands.registrar();
 
             final EggHuntCommand command = new EggHuntCommand(this, resourceManager, eggManager, statisticManager);

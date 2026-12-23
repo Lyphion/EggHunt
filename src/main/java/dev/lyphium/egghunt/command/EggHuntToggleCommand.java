@@ -1,6 +1,5 @@
 package dev.lyphium.egghunt.command;
 
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -14,13 +13,11 @@ import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.translation.Argument;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntToggleCommand implements SubCommand {
 
     @Getter
@@ -48,33 +45,29 @@ public final class EggHuntToggleCommand implements SubCommand {
     }
 
     private int handleGlobal(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         eggManager.setActive(!eggManager.isActive());
 
         if (eggManager.isActive()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.enabled")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.enabled")));
         } else {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.disabled")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.disabled")));
         }
 
-        return Command.SINGLE_SUCCESS;
+        return 1;
     }
 
     private int handlePlayer(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         final List<Player> targets;
         try {
             targets = ctx.getArgument("player", PlayerSelectorArgumentResolver.class).resolve(ctx.getSource());
         } catch (CommandSyntaxException e) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.unknown_user")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.unknown_user")));
+            return 0;
         }
 
         if (targets.isEmpty()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.unknown_user")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.unknown_user")));
+            return 0;
         }
 
         final List<Component> added = new ArrayList<>();
@@ -91,15 +84,15 @@ public final class EggHuntToggleCommand implements SubCommand {
         }
 
         if (!removed.isEmpty()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.removed",
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.removed",
                     Argument.component("name", Component.join(JoinConfiguration.commas(true), removed)))));
         }
 
         if (!added.isEmpty()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.added",
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.toggle.added",
                     Argument.component("name", Component.join(JoinConfiguration.commas(true), added)))));
         }
 
-        return Command.SINGLE_SUCCESS;
+        return targets.size();
     }
 }

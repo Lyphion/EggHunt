@@ -30,8 +30,9 @@ public final class InventoryListener implements Listener {
             event.setCancelled(true);
 
             // Check if out of bounds
-            if (slot < 0 || item == null)
+            if (slot < 0 || item == null) {
                 return;
+            }
 
             // Check for paging
             if (slot == 45 || slot == 53) {
@@ -48,13 +49,15 @@ public final class InventoryListener implements Listener {
             // Check if item should be removed
             if (event.getClick().isKeyboardClick()) {
                 // Only allow "drop"
-                if (event.getClick() != ClickType.CONTROL_DROP && event.getClick() != ClickType.DROP)
+                if (event.getClick() != ClickType.CONTROL_DROP && event.getClick() != ClickType.DROP) {
                     return;
+                }
 
                 // Remove egg from pool and give item to player
                 final ItemStack removedItem = eggInventory.removeEgg(slot);
-                if (removedItem != null)
+                if (removedItem != null) {
                     human.getInventory().addItem(removedItem);
+                }
 
                 return;
             }
@@ -64,8 +67,9 @@ public final class InventoryListener implements Listener {
                 // Get egg from pool and give item to player
                 final ItemStack eggItem = eggInventory.getEgg(slot);
 
-                if (eggItem != null)
+                if (eggItem != null) {
                     human.getInventory().addItem(eggItem);
+                }
                 return;
             }
 
@@ -77,8 +81,9 @@ public final class InventoryListener implements Listener {
             event.setCancelled(true);
 
             // Check if out of bounds
-            if (slot < 0 || item == null)
+            if (slot < 0 || item == null) {
                 return;
+            }
 
             // Check for paging
             if (slot == 45 || slot == 53) {
@@ -87,19 +92,22 @@ public final class InventoryListener implements Listener {
             }
 
             // Ignore click in main inventory
-            if (slot >= inv.getSize())
+            if (slot >= inv.getSize()) {
                 return;
+            }
 
             // Check if item should be removed
             if (event.getClick().isKeyboardClick()) {
                 // Only allow "drop"
-                if (event.getClick() != ClickType.CONTROL_DROP && event.getClick() != ClickType.DROP)
+                if (event.getClick() != ClickType.CONTROL_DROP && event.getClick() != ClickType.DROP) {
                     return;
+                }
 
                 // Remove drop from pool and give item to player
                 final ItemStack removedItem = dropsInventory.removeDrop(slot);
-                if (removedItem != null)
+                if (removedItem != null) {
                     human.getInventory().addItem(removedItem);
+                }
 
                 return;
             }
@@ -109,8 +117,9 @@ public final class InventoryListener implements Listener {
                 // Get drop from pool
                 final OneOf<ItemStack, String> drop = dropsInventory.getDrop(slot);
 
-                if (drop == null)
+                if (drop == null) {
                     return;
+                }
 
                 // If drop is item, give it to the player
                 if (drop.getFirst() != null) {

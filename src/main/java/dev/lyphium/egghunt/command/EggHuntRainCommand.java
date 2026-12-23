@@ -1,6 +1,5 @@
 package dev.lyphium.egghunt.command;
 
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -12,12 +11,10 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.List;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntRainCommand implements SubCommand {
 
     @Getter
@@ -45,42 +42,35 @@ public final class EggHuntRainCommand implements SubCommand {
                 .build();
     }
 
-    private int handleSelf(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
-        if (!(executor instanceof Player player)) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.only_player")));
-            return Command.SINGLE_SUCCESS;
-        }
+    private int handleSelf(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        final Player player = ctx.getSource().getPlayerOrThrow();
 
         eggManager.rain(player.getLocation());
-        executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.success")));
+        ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.success")));
 
-        return Command.SINGLE_SUCCESS;
+        return 1;
     }
 
     private int handleOther(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         final List<Player> targets;
         try {
             targets = ctx.getArgument("player", PlayerSelectorArgumentResolver.class).resolve(ctx.getSource());
         } catch (CommandSyntaxException e) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.unknown_user")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.unknown_user")));
+            return 0;
         }
 
         if (targets.isEmpty()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.unknown_user")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.unknown_user")));
+            return 0;
         }
 
         for (final Player target : targets) {
             eggManager.rain(target.getLocation());
         }
 
-        executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.success")));
+        ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.rain.success")));
 
-        return Command.SINGLE_SUCCESS;
+        return targets.size();
     }
 }

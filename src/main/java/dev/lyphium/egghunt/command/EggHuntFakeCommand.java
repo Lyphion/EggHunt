@@ -1,6 +1,5 @@
 package dev.lyphium.egghunt.command;
 
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -12,12 +11,10 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.List;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntFakeCommand implements SubCommand {
 
     @Getter
@@ -45,38 +42,31 @@ public final class EggHuntFakeCommand implements SubCommand {
                 .build();
     }
 
-    private int handleSelf(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
-        if (!(executor instanceof Player player)) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.only_player")));
-            return Command.SINGLE_SUCCESS;
-        }
+    private int handleSelf(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        final Player player = ctx.getSource().getPlayerOrThrow();
 
         final boolean success = eggManager.spawn(player.getLocation(), true, true);
         if (success) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.success")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.success")));
+            return 1;
         } else {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.failure")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.failure")));
+            return 0;
         }
-
-        return Command.SINGLE_SUCCESS;
     }
 
     private int handleOther(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         final List<Player> targets;
         try {
             targets = ctx.getArgument("player", PlayerSelectorArgumentResolver.class).resolve(ctx.getSource());
         } catch (CommandSyntaxException e) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.unknown_user")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.unknown_user")));
+            return 0;
         }
 
         if (targets.isEmpty()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.unknown_user")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.unknown_user")));
+            return 0;
         }
 
         boolean success = true;
@@ -85,11 +75,11 @@ public final class EggHuntFakeCommand implements SubCommand {
         }
 
         if (success) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.success")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.success")));
+            return targets.size();
         } else {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.failure")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.fake.failure")));
+            return 0;
         }
-
-        return Command.SINGLE_SUCCESS;
     }
 }

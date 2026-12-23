@@ -49,8 +49,9 @@ public final class EntityListener implements Listener {
         final PersistentDataContainerView container = item.getPersistentDataContainer();
 
         // Check if item was an egg
-        if (!container.has(NamespacedKeyConstants.NATURAL_EGG_KEY))
+        if (!container.has(NamespacedKeyConstants.NATURAL_EGG_KEY)) {
             return;
+        }
 
         // Only allow players to pick it up
         if (!(event.getEntity() instanceof Player player)) {
@@ -73,8 +74,9 @@ public final class EntityListener implements Listener {
 
         // Only player should be able to pick up egg
         final PersistentDataContainerView container = item.getPersistentDataContainer();
-        if (!container.has(NamespacedKeyConstants.NATURAL_EGG_KEY))
+        if (!container.has(NamespacedKeyConstants.NATURAL_EGG_KEY)) {
             return;
+        }
 
         event.setCancelled(true);
     }
@@ -84,8 +86,9 @@ public final class EntityListener implements Listener {
         final ItemStack item = event.getItem();
 
         // We only care for eggs
-        if (item == null || !item.getPersistentDataContainer().has(NamespacedKeyConstants.EASTER_EGG_KEY))
+        if (item == null || !item.getPersistentDataContainer().has(NamespacedKeyConstants.EASTER_EGG_KEY)) {
             return;
+        }
 
         // Only left-click+shift is relevant, everything else should not work
         final Player player = event.getPlayer();
@@ -94,8 +97,9 @@ public final class EntityListener implements Listener {
             return;
         }
 
-        if (!event.getAction().isLeftClick() || !player.isSneaking())
+        if (!event.getAction().isLeftClick() || !player.isSneaking()) {
             return;
+        }
 
         event.setUseItemInHand(Event.Result.DENY);
 

@@ -19,38 +19,26 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class StatisticManager {
 
-    /**
-     * Comparer to sort list of ranking (highest score first)
-     */
+    /// Comparer to sort list of ranking (highest score first)
     private static final Comparator<Pair<UUID, Integer>> COMPARATOR = Comparator
             .comparingInt((Pair<UUID, Integer> e) -> -e.getRight())
             .thenComparing(Pair::getLeft);
 
-    /**
-     * Period after which the statistics are saved. (If something changed)
-     */
+    /// Period after which the statistics are saved. (If something changed)
     private static final int SAVE_PERIOD = 60 * 20;
 
     private final JavaPlugin plugin;
 
-    /**
-     * Lookup for the score of all players.
-     */
+    /// Lookup for the score of all players.
     private final Map<UUID, Integer> statistics = new HashMap<>();
 
-    /**
-     * Sorted list, where the index is the rank.
-     */
+    /// Sorted list, where the index is the rank.
     private final List<Pair<UUID, Integer>> ranking = new ArrayList<>();
 
-    /**
-     * Lock to ensure concurrent operation.
-     */
+    /// Lock to ensure concurrent operation.
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
-    /**
-     * Whether the statistics have changed.
-     */
+    /// Whether the statistics have changed.
     private boolean changed;
 
     public StatisticManager(JavaPlugin plugin) {
@@ -59,13 +47,11 @@ public final class StatisticManager {
         Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::saveStatistics, SAVE_PERIOD, SAVE_PERIOD);
     }
 
-    /**
-     * Add points to a player.
-     *
-     * @param uuid   UUID of the player for whom the points should be added
-     * @param points Amount of points to add
-     * @return New amount of points.
-     */
+    /// Add points to a player.
+    ///
+    /// @param uuid   UUID of the player for whom the points should be added
+    /// @param points Amount of points to add
+    /// @return New amount of points.
     public int addPoints(UUID uuid, int points) {
         lock.writeLock().lock();
 
@@ -75,8 +61,9 @@ public final class StatisticManager {
 
             // Remove old ranking entry (if exists)
             final int oldIndex = Collections.binarySearch(ranking, Pair.of(uuid, total - points), COMPARATOR);
-            if (oldIndex >= 0)
+            if (oldIndex >= 0) {
                 ranking.remove(oldIndex);
+            }
 
             // Add new ranking entry
             final Pair<UUID, Integer> element = Pair.of(uuid, total);
@@ -90,12 +77,10 @@ public final class StatisticManager {
         }
     }
 
-    /**
-     * Get statistic of player as a pair of rank and points.
-     *
-     * @param uuid UUID of the player from whom the statistics should be loaded
-     * @return Statistic of the player.
-     */
+    /// Get statistic of player as a pair of rank and points.
+    ///
+    /// @param uuid UUID of the player from whom the statistics should be loaded
+    /// @return Statistic of the player.
     public Pair<Integer, Integer> getStatistic(UUID uuid) {
         lock.readLock().lock();
 
@@ -103,14 +88,16 @@ public final class StatisticManager {
             final int points = statistics.getOrDefault(uuid, 0);
 
             // If no points are scored -> no ranking
-            if (points == 0)
+            if (points == 0) {
                 return Pair.of(-1, 0);
+            }
 
             // Get ranking of player by the index in ranking
             int rank = Collections.binarySearch(ranking, Pair.of(uuid, points), COMPARATOR);
             for (int i = rank - 1; i >= 0; i--) {
-                if (ranking.get(i).getRight() != rank)
+                if (ranking.get(i).getRight() != rank) {
                     break;
+                }
 
                 rank--;
             }
@@ -121,11 +108,9 @@ public final class StatisticManager {
         }
     }
 
-    /**
-     * Calculate the total amount of points for all players.
-     *
-     * @return Total amount of points.
-     */
+    /// Calculate the total amount of points for all players.
+    ///
+    /// @return Total amount of points.
     public int getTotalPoints() {
         lock.readLock().lock();
 
@@ -136,12 +121,10 @@ public final class StatisticManager {
         }
     }
 
-    /**
-     * Get leaderboard of highest points.
-     *
-     * @param count Amount of players to query
-     * @return List of top players.
-     */
+    /// Get leaderboard of highest points.
+    ///
+    /// @param count Amount of players to query
+    /// @return List of top players.
     public List<Pair<String, Integer>> getLeaderboard(int count) {
         lock.readLock().lock();
 
@@ -162,9 +145,7 @@ public final class StatisticManager {
                 .toList();
     }
 
-    /**
-     * Load statistic from file.
-     */
+    /// Load statistic from file.
     public void loadStatistics() {
         lock.writeLock().lock();
 
@@ -193,13 +174,12 @@ public final class StatisticManager {
         }
     }
 
-    /**
-     * Save statistic to file.
-     */
+    /// Save statistic to file.
     public void saveStatistics() {
         // If nothing changed -> nothing to do
-        if (!changed)
+        if (!changed) {
             return;
+        }
 
         lock.readLock().lock();
         final YamlConfiguration config = new YamlConfiguration();
@@ -222,16 +202,15 @@ public final class StatisticManager {
         }
     }
 
-    /**
-     * Get name of player by uuid.
-     *
-     * @param uuid UUID of player.
-     * @return Optional name of the player.
-     */
+    /// Get name of player by uuid.
+    ///
+    /// @param uuid UUID of player.
+    /// @return Optional name of the player.
     public static CompletableFuture<@Nullable String> getName(UUID uuid) {
         final Player player = Bukkit.getPlayer(uuid);
-        if (player != null)
+        if (player != null) {
             return CompletableFuture.completedFuture(player.getName());
+        }
 
         return getGameProfile(uuid).thenApply(p -> {
             if (p != null) {
@@ -243,7 +222,6 @@ public final class StatisticManager {
         });
     }
 
-    @SuppressWarnings("UnstableApiUsage")
     public static CompletableFuture<@Nullable PlayerProfile> getGameProfile(UUID uuid) {
         return ResolvableProfile.resolvableProfile().uuid(uuid).build().resolve().thenApply(p -> p.isComplete() ? p : null);
     }

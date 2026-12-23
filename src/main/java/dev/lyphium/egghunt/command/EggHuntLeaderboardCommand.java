@@ -1,6 +1,5 @@
 package dev.lyphium.egghunt.command;
 
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lyphium.egghunt.manager.ResourceManager;
@@ -14,14 +13,10 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.lang3.tuple.Pair;
-import org.bukkit.Bukkit;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntLeaderboardCommand implements SubCommand {
 
     @Getter
@@ -33,17 +28,13 @@ public final class EggHuntLeaderboardCommand implements SubCommand {
     @Getter
     private final Component description = Component.translatable("egghunt.command.egghunt.leaderboard.description");
 
-    private final JavaPlugin plugin;
-
     private final ResourceManager resourceManager;
     private final StatisticManager statisticManager;
 
     public EggHuntLeaderboardCommand(
-            JavaPlugin plugin,
             ResourceManager resourceManager,
             StatisticManager statisticManager
     ) {
-        this.plugin = plugin;
         this.resourceManager = resourceManager;
         this.statisticManager = statisticManager;
     }
@@ -56,14 +47,12 @@ public final class EggHuntLeaderboardCommand implements SubCommand {
     }
 
     private int handle(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         // Leaderboard is calculated async to relax main thread
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Thread.ofVirtual().start(() -> {
             // Get leaderboard
             final List<Pair<String, Integer>> leaderboard = statisticManager.getLeaderboard(resourceManager.getLeaderboardSize());
 
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.leaderboard.menu")));
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.leaderboard.menu")));
 
             // Send top players
             int lastRank = 0;
@@ -80,20 +69,21 @@ public final class EggHuntLeaderboardCommand implements SubCommand {
                         .content("» ").color(NamedTextColor.GRAY)
                         .append(Component.text("#" + rank, ColorConstants.HIGHLIGHT))
                         .append(Component.text(": ", NamedTextColor.GRAY))
-                        .append(Component.text(statistic.getLeft(), executor instanceof Player && statistic.getLeft().equals(executor.getName()) ? NamedTextColor.GREEN : NamedTextColor.WHITE))
+                        .append(Component.text(statistic.getLeft(), ctx.getSource().getExecutor() instanceof Player player && statistic.getLeft().equals(player.getName()) ? NamedTextColor.GREEN : NamedTextColor.WHITE))
                         .append(Component.text(" (", NamedTextColor.GRAY))
                         .append(Component.text(statistic.getRight(), NamedTextColor.RED))
                         .append(Component.text(")", NamedTextColor.GRAY));
 
-                executor.sendMessage(builder.build());
+                ctx.getSource().sendReply(builder.build());
             }
 
             // If player is not contained, extend the leaderboard
-            if (executor instanceof Player player && leaderboard.stream().noneMatch(s -> s.getLeft().equals(executor.getName()))) {
+            if (ctx.getSource().getExecutor() instanceof Player player && leaderboard.stream().noneMatch(s -> s.getLeft().equals(player.getName()))) {
                 final Pair<Integer, Integer> statistic = statisticManager.getStatistic(player.getUniqueId());
 
-                if (statistic.getLeft() == -1)
+                if (statistic.getLeft() == -1) {
                     return;
+                }
 
                 final TextComponent.Builder builder = Component.text()
                         .content("» ").color(NamedTextColor.GRAY)
@@ -104,10 +94,10 @@ public final class EggHuntLeaderboardCommand implements SubCommand {
                         .append(Component.text(statistic.getRight(), NamedTextColor.RED))
                         .append(Component.text(")", NamedTextColor.GRAY));
 
-                executor.sendMessage(builder.build());
+                ctx.getSource().sendReply(builder.build());
             }
         });
 
-        return Command.SINGLE_SUCCESS;
+        return 1;
     }
 }

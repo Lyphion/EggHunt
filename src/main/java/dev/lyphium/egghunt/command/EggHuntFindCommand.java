@@ -1,7 +1,7 @@
 package dev.lyphium.egghunt.command;
 
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lyphium.egghunt.manager.ResourceManager;
 import dev.lyphium.egghunt.util.NamespacedKeyConstants;
@@ -12,13 +12,11 @@ import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.translation.Argument;
 import org.bukkit.Particle;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 import java.util.List;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntFindCommand implements SubCommand {
 
     private final ResourceManager resourceManager;
@@ -38,18 +36,13 @@ public final class EggHuntFindCommand implements SubCommand {
 
     public LiteralCommandNode<CommandSourceStack> construct() {
         return Commands.literal(name)
-                .requires(s -> s.getSender().hasPermission(minimumPermission) && s.getExecutor() instanceof Player)
+                .requires(s -> s.getSender().hasPermission(minimumPermission))
                 .executes(this::handle)
                 .build();
     }
 
-    private int handle(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
-        if (!(executor instanceof Player player)) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.find.only_player")));
-            return Command.SINGLE_SUCCESS;
-        }
+    private int handle(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        final Player player = ctx.getSource().getPlayerOrThrow();
 
         // Find all nearby eggs
         int range = resourceManager.getMaximumRange();
@@ -75,8 +68,7 @@ public final class EggHuntFindCommand implements SubCommand {
             default -> msg = Component.translatable("egghunt.command.egghunt.find.found.multiple", Argument.numeric("count", amount));
         }
 
-        executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(msg));
-
-        return Command.SINGLE_SUCCESS;
+        ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(msg));
+        return amount;
     }
 }

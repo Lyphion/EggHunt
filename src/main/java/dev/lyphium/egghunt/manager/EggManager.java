@@ -43,58 +43,40 @@ public final class EggManager {
 
     public static final Vector ARMOR_STAND_OFFSET = new Vector(0, 1.67, 0);
 
-    /**
-     * Period after which the statistics are saved. (If something changed)
-     */
+    /// Period after which the statistics are saved. (If something changed)
     private static final int SAVE_PERIOD = 60 * 20;
 
     private final JavaPlugin plugin;
     private final ResourceManager resourceManager;
     private final StatisticManager statisticManager;
 
-    /**
-     * Collection of next valid time (cooldown) to spawn an egg for a player.
-     */
+    /// Collection of next valid time (cooldown) to spawn an egg for a player.
     private final Map<UUID, Long> nextSpawns = new HashMap<>();
 
-    /**
-     * Collection of items to remove when hitting the ground.
-     */
+    /// Collection of items to remove when hitting the ground.
     private final List<UUID> rainItems = new ArrayList<>();
 
-    /**
-     * Collection of natural eggs.
-     */
+    /// Collection of natural eggs.
     private final List<UUID> eggs = new ArrayList<>();
 
     private final Random random = new Random(System.currentTimeMillis());
 
-    /**
-     * Whether random eggs will spawn.
-     */
+    /// Whether random eggs will spawn.
     @Getter
     private boolean active;
 
-    /**
-     * Collection of players for whom no eggs will spawn, or notifications are displayed.
-     */
+    /// Collection of players for whom no eggs will spawn, or notifications are displayed.
     @Getter
     private final Set<UUID> blacklist = new HashSet<>();
 
-    /**
-     * Amount of times some drop was produced.
-     */
+    /// Amount of times some drop was produced.
     @Getter
     private final Map<UUID, Integer> dropCount = new HashMap<>();
 
-    /**
-     * Lock to ensure concurrent operation.
-     */
+    /// Lock to ensure concurrent operation.
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
 
-    /**
-     * Whether the statistics have changed.
-     */
+    /// Whether the statistics have changed.
     private boolean changed;
 
     public EggManager(JavaPlugin plugin, ResourceManager resourceManager, StatisticManager statisticManager) {
@@ -110,38 +92,33 @@ public final class EggManager {
         setActive(true);
     }
 
-    /**
-     * Set if random eggs will spawn.
-     *
-     * @param active State of the spawning.
-     */
+    /// Set if random eggs will spawn.
+    ///
+    /// @param active State of the spawning.
     public void setActive(boolean active) {
         nextSpawns.clear();
         this.active = active;
     }
 
-    /**
-     * Spawn a new egg around a position.
-     *
-     * @param location Center of the spawning area
-     * @return {@code true} if egg was spawned
-     */
+    /// Spawn a new egg around a position.
+    ///
+    /// @param location Center of the spawning area
+    /// @return `true` if egg was spawned
     public boolean spawn(Location location) {
         return spawn(location, false, false);
     }
 
-    /**
-     * Spawn a new egg around a position.
-     *
-     * @param location Center of the spawning area
-     * @param fake     Whether the egg is fake
-     * @return {@code true} if egg was spawned
-     */
+    /// Spawn a new egg around a position.
+    ///
+    /// @param location Center of the spawning area
+    /// @param fake     Whether the egg is fake
+    /// @return `true` if egg was spawned
     public boolean spawn(Location location, boolean ignoreMinimum, boolean fake) {
         // Get spawning space, if none was found to nothing
         final Location spawn = findSpawnLocation(location, ignoreMinimum);
-        if (spawn == null)
+        if (spawn == null) {
             return false;
+        }
 
         final ItemStack item = createItemStack();
         spawnEggEntity(spawn, item, fake, false, false);
@@ -149,8 +126,9 @@ public final class EggManager {
         // Notify players around
         for (final Player player : spawn.getWorld().getNearbyPlayers(spawn, resourceManager.getMaximumRange())) {
             // Skip blacklisted players
-            if (blacklist.contains(player.getUniqueId()) && !fake)
+            if (blacklist.contains(player.getUniqueId()) && !fake) {
                 continue;
+            }
 
             player.playSound(resourceManager.getSpawnSound(), Sound.Emitter.self());
             player.sendActionBar(Component.translatable("egghunt.spawn.egg"));
@@ -159,11 +137,9 @@ public final class EggManager {
         return true;
     }
 
-    /**
-     * Spawn a cloud of Easter eggs.
-     *
-     * @param location Center below the cloud
-     */
+    /// Spawn a cloud of Easter eggs.
+    ///
+    /// @param location Center below the cloud
     public void rain(Location location) {
         final Location center = location.clone().add(0, resourceManager.getRainOffset(), 0);
         final World world = location.getWorld();
@@ -183,8 +159,9 @@ public final class EggManager {
                 world.spawnParticle(Particle.CLOUD, center, 5 * radius * radius, radius, 0, radius, 0);
 
                 count++;
-                if (count <= 0 || count % delay != 0)
+                if (count <= 0 || count % delay != 0) {
                     return;
+                }
 
                 final double r = radius * Math.sqrt(random.nextDouble());
                 final double theta = random.nextDouble() * Math.PI * 2;
@@ -202,11 +179,9 @@ public final class EggManager {
         }.runTaskTimer(plugin, 2, 2);
     }
 
-    /**
-     * Reset cooldown time, when a new egg spawns around player.
-     *
-     * @param uuid Player to reset
-     */
+    /// Reset cooldown time, when a new egg spawns around player.
+    ///
+    /// @param uuid Player to reset
     public void resetSpawnTimer(UUID uuid) {
         final int minimumDuration = resourceManager.getMinimumDuration();
         final int maximumDuration = resourceManager.getMaximumDuration();
@@ -216,9 +191,7 @@ public final class EggManager {
         nextSpawns.put(uuid, System.currentTimeMillis() + duration * 1000);
     }
 
-    /**
-     * Remove all egg entities.
-     */
+    /// Remove all egg entities.
     public void removeAllEggs() {
         for (final UUID uuid : eggs) {
             final Entity entity = Bukkit.getEntity(uuid);
@@ -229,15 +202,13 @@ public final class EggManager {
         }
     }
 
-    /**
-     * Handle pick up of an Easter egg.
-     *
-     * @param player    Player collecting the egg.
-     * @param location  Location of the egg.
-     * @param fake      Whether the egg is fake.
-     * @param breakable Whether the egg will break.
-     * @return {@code true} if pick up was successful.
-     */
+    /// Handle pick up of an Easter egg.
+    ///
+    /// @param player    Player collecting the egg.
+    /// @param location  Location of the egg.
+    /// @param fake      Whether the egg is fake.
+    /// @param breakable Whether the egg will break.
+    /// @return `true` if pick up was successful.
     public boolean handlePickup(Player player, Location location, boolean fake, boolean breakable) {
         // Handle fake egg
         if (fake) {
@@ -308,8 +279,9 @@ public final class EggManager {
         }
 
         // Check if firework should be spawned (milestone or new first place)
-        if (!shootFirework)
+        if (!shootFirework) {
             return true;
+        }
 
         player.getWorld().spawn(player.getLocation().add(0, 3, 0), Firework.class, f -> {
             final FireworkEffect effect = FireworkEffect.builder()
@@ -331,31 +303,24 @@ public final class EggManager {
         return true;
     }
 
-    /**
-     * Reset the egg spawn timer for a player.
-     *
-     * @param uuid ID of the player.
-     */
+    /// Reset the egg spawn timer for a player.
+    ///
+    /// @param uuid ID of the player.
     public void clearSpawnTimer(UUID uuid) {
         nextSpawns.remove(uuid);
     }
 
-    /**
-     * Add '1' to the count for this drop.
-     *
-     * @param id ID of the drop
-     */
+    /// Add '1' to the count for this drop.
+    ///
+    /// @param id ID of the drop
     public void receiveDrop(UUID id) {
         dropCount.merge(id, 1, Integer::sum);
         changed = true;
     }
 
-    /**
-     * Create an Easter egg item.
-     *
-     * @return Random Easter egg item.
-     */
-    @SuppressWarnings("UnstableApiUsage")
+    /// Create an Easter egg item.
+    ///
+    /// @return Random Easter egg item.
     private ItemStack createItemStack() {
         // Get random egg to spawn
         final ItemStack item = resourceManager.getRandomEgg();
@@ -371,8 +336,9 @@ public final class EggManager {
         // Failsafe to only include description once
         if (!lore.contains(USAGE_DESCRIPTION)) {
             // Add usage description
-            if (!lore.isEmpty())
+            if (!lore.isEmpty()) {
                 lore.add(Component.empty());
+            }
 
             lore.add(USAGE_DESCRIPTION);
             item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
@@ -380,16 +346,14 @@ public final class EggManager {
         return item;
     }
 
-    /**
-     * Spawn the carrying entity of the item.
-     *
-     * @param location  Location where to spawn to item.
-     * @param item      Carrying item.
-     * @param fake      Whether the Easter egg is fake.
-     * @param breakable Whether the Easter egg will break.
-     * @param falling   Whether the entity should fall.
-     * @return Spawned entity.
-     */
+    /// Spawn the carrying entity of the item.
+    ///
+    /// @param location  Location where to spawn to item.
+    /// @param item      Carrying item.
+    /// @param fake      Whether the Easter egg is fake.
+    /// @param breakable Whether the Easter egg will break.
+    /// @param falling   Whether the entity should fall.
+    /// @return Spawned entity.
     private Entity spawnEggEntity(Location location, ItemStack item, boolean fake, boolean breakable, boolean falling) {
         final World world = location.getWorld();
 
@@ -421,13 +385,13 @@ public final class EggManager {
                 // a.setMarker(true);
                 a.setGravity(falling);
                 a.setDisabledSlots(EquipmentSlot.values());
-                a.setRemoveWhenFarAway(true);
                 a.setPersistent(false);
             });
         };
 
-        if (!(entity instanceof Item))
+        if (!(entity instanceof Item)) {
             eggs.add(entity.getUniqueId());
+        }
 
         final PersistentDataContainer container = entity.getPersistentDataContainer();
 
@@ -447,13 +411,12 @@ public final class EggManager {
         return entity;
     }
 
-    /**
-     * Task to spawn random eggs
-     */
+    /// Task to spawn random eggs
     private void handleSpawnUpdate() {
         // Skip round if spawning is disabled
-        if (!active)
+        if (!active) {
             return;
+        }
 
         // Every player has the chance
         for (final Player player : Bukkit.getOnlinePlayers()) {
@@ -466,8 +429,9 @@ public final class EggManager {
             }
 
             // If player has cooldown -> wait
-            if (nextSpawns.get(uuid) > System.currentTimeMillis())
+            if (nextSpawns.get(uuid) > System.currentTimeMillis()) {
                 continue;
+            }
 
             // Skip blacklisted players
             if (blacklist.contains(uuid)) {
@@ -481,9 +445,7 @@ public final class EggManager {
         }
     }
 
-    /**
-     * Task to clean up raining items, and spawn particles.
-     */
+    /// Task to clean up raining items, and spawn particles.
     private void handleRainingItems() {
         for (int i = rainItems.size() - 1; i >= 0; i--) {
             final UUID uuid = rainItems.get(i);
@@ -495,8 +457,9 @@ public final class EggManager {
             }
 
             final Location location = entity.getLocation();
-            if (entity instanceof ArmorStand)
+            if (entity instanceof ArmorStand) {
                 location.add(ARMOR_STAND_OFFSET);
+            }
 
             final World world = location.getWorld();
 
@@ -516,8 +479,9 @@ public final class EggManager {
             entity.setGravity(false);
             entity.teleport(location.clone().subtract(ARMOR_STAND_OFFSET));
 
-            if (entity.getPersistentDataContainer().has(NamespacedKeyConstants.BREAKABLE_EGG_KEY))
+            if (entity.getPersistentDataContainer().has(NamespacedKeyConstants.BREAKABLE_EGG_KEY)) {
                 entity.remove();
+            }
 
             world.playSound(resourceManager.getBreakSound(), location.getX(), location.getY(), location.getZ());
             world.spawnParticle(Particle.DUST, location, 50, 0.5, 0.5, 0.5, 0.1,
@@ -531,9 +495,7 @@ public final class EggManager {
         }
     }
 
-    /**
-     * Task to collect and cleanup items.
-     */
+    /// Task to collect and cleanup items.
     private void handleEggUpdate() {
         for (int i = eggs.size() - 1; i >= 0; i--) {
             final UUID uuid = eggs.get(i);
@@ -590,13 +552,11 @@ public final class EggManager {
         }
     }
 
-    /**
-     * Find valid spawn location for an egg around position.
-     *
-     * @param center        Center of the search
-     * @param ignoreMinimum Ignore minimum amount.
-     * @return Valid spawning location for the egg or {@code null} if none was found
-     */
+    /// Find valid spawn location for an egg around position.
+    ///
+    /// @param center        Center of the search
+    /// @param ignoreMinimum Ignore minimum amount.
+    /// @return Valid spawning location for the egg or `null` if none was found
     private @Nullable Location findSpawnLocation(Location center, boolean ignoreMinimum) {
         final World world = center.getWorld();
         final List<Location> locations = new ArrayList<>();
@@ -615,14 +575,16 @@ public final class EggManager {
                     final int z = cz + dz;
 
                     // Check if block is in range
-                    if (!validDistance(cx, cy, cz, x, y, z))
+                    if (!validDistance(cx, cy, cz, x, y, z)) {
                         continue;
+                    }
 
                     // Check if block is valid
                     final Block block = world.getBlockAt(x, y, z);
                     final BlockType type = block.getType().asBlockType();
-                    if (type == null || !resourceManager.checkIfValidBlock(type))
+                    if (type == null || !resourceManager.checkIfValidBlock(type)) {
                         continue;
+                    }
 
                     // Add block to valid locations
                     locations.add(block.getLocation().add(0.5, 0.0, 0.5));
@@ -631,8 +593,9 @@ public final class EggManager {
         }
 
         // Check if no location was found or not enough -> early exit
-        if (locations.isEmpty() || locations.size() < resourceManager.getMinimumLocations() && !ignoreMinimum)
+        if (locations.isEmpty() || locations.size() < resourceManager.getMinimumLocations() && !ignoreMinimum) {
             return null;
+        }
 
         // Choose random location from options
         final Location location = locations.get(random.nextInt(locations.size()));
@@ -647,17 +610,15 @@ public final class EggManager {
         return location;
     }
 
-    /**
-     * Check if locations are close enough together.
-     *
-     * @param x1 X-Coordinate of first position
-     * @param y1 Y-Coordinate of first position
-     * @param z1 Z-Coordinate of first position
-     * @param x2 X-Coordinate of second position
-     * @param y2 Y-Coordinate of second position
-     * @param z2 Z-Coordinate of second position
-     * @return {@code true} if positions are close enough.
-     */
+    /// Check if locations are close enough together.
+    ///
+    /// @param x1 X-Coordinate of first position
+    /// @param y1 Y-Coordinate of first position
+    /// @param z1 Z-Coordinate of first position
+    /// @param x2 X-Coordinate of second position
+    /// @param y2 Y-Coordinate of second position
+    /// @param z2 Z-Coordinate of second position
+    /// @return `true` if positions are close enough.
     private boolean validDistance(int x1, int y1, int z1, int x2, int y2, int z2) {
         final long dx = x2 - x1;
         final long dy = y2 - y1;
@@ -670,9 +631,7 @@ public final class EggManager {
         return distanceSquare >= minDistanceSquare && distanceSquare <= maxDistanceSquare;
     }
 
-    /**
-     * Load statistic from file.
-     */
+    /// Load statistic from file.
     public void loadStatistics() {
         lock.writeLock().lock();
 
@@ -696,13 +655,12 @@ public final class EggManager {
         }
     }
 
-    /**
-     * Save statistic to file.
-     */
+    /// Save statistic to file.
     public void saveStatistics() {
         // If nothing changed -> nothing to do
-        if (!changed)
+        if (!changed) {
             return;
+        }
 
         lock.readLock().lock();
         final YamlConfiguration config = new YamlConfiguration();

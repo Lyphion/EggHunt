@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-@SuppressWarnings("UnstableApiUsage")
 public final class EasterEggInventory implements InventoryHolder {
 
     private static final int PAGE_SIZE = 45;
@@ -43,29 +42,27 @@ public final class EasterEggInventory implements InventoryHolder {
         setupInventory();
     }
 
-    /**
-     * Change page of eggs.
-     *
-     * @param delta Amount of paged to switch.
-     */
+    /// Change page of eggs.
+    ///
+    /// @param delta Amount of paged to switch.
     public void changePage(int delta) {
         int newPage = page + delta;
         // Page can't be negative
-        if (newPage < 0)
+        if (newPage < 0) {
             newPage = 0;
+        }
 
         // Page can't exceed limit
         final int maxPages = resourceManager.getEggs().isEmpty() ? 0 : (resourceManager.getEggs().size() - 1) / PAGE_SIZE;
-        if (newPage > maxPages)
+        if (newPage > maxPages) {
             newPage = maxPages;
+        }
 
         page = newPage;
         setupInventory();
     }
 
-    /**
-     * Setup inventory with items.
-     */
+    /// Setup inventory with items.
     private void setupInventory() {
         final List<ItemStack> eggs = resourceManager.getEggs();
 
@@ -81,8 +78,9 @@ public final class EasterEggInventory implements InventoryHolder {
                     ? new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines())
                     : new ArrayList<>();
 
-            if (!lore.isEmpty())
+            if (!lore.isEmpty()) {
                 lore.add(Component.empty());
+            }
 
             // Add description on how to delete it
             lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.eggs.delete")
@@ -103,16 +101,15 @@ public final class EasterEggInventory implements InventoryHolder {
         inventory.setItem(PAGE_SIZE + 8, next);
     }
 
-    /**
-     * Get the item at the slot.
-     *
-     * @param slot Slot if the egg
-     * @return Item from the slot.
-     */
+    /// Get the item at the slot.
+    ///
+    /// @param slot Slot if the egg
+    /// @return Item from the slot.
     public @Nullable ItemStack getEgg(int slot) {
         ItemStack item = inventory.getItem(slot);
-        if (item == null || slot < 0 || slot >= PAGE_SIZE)
+        if (item == null || slot < 0 || slot >= PAGE_SIZE) {
             return null;
+        }
 
         item = item.clone();
         item.editPersistentDataContainer(container -> {
@@ -129,11 +126,9 @@ public final class EasterEggInventory implements InventoryHolder {
         return item;
     }
 
-    /**
-     * Add a new egg to the pool.
-     *
-     * @param item Item to be added
-     */
+    /// Add a new egg to the pool.
+    ///
+    /// @param item Item to be added
     public void addEgg(ItemStack item) {
         item = item.asOne();
 
@@ -148,8 +143,9 @@ public final class EasterEggInventory implements InventoryHolder {
 
             // Remove description from item
             lore.remove(EggManager.USAGE_DESCRIPTION);
-            if (!lore.isEmpty() && lore.getLast().equals(Component.empty()))
+            if (!lore.isEmpty() && lore.getLast().equals(Component.empty())) {
                 lore.removeLast();
+            }
 
             item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         }
@@ -160,23 +156,23 @@ public final class EasterEggInventory implements InventoryHolder {
         setupInventory();
     }
 
-    /**
-     * Remove the egg from the pool.
-     *
-     * @param slot Slot of the egg
-     * @return Item of the egg
-     */
+    /// Remove the egg from the pool.
+    ///
+    /// @param slot Slot of the egg
+    /// @return Item of the egg
     public @Nullable ItemStack removeEgg(int slot) {
         final ItemStack item = inventory.getItem(slot);
-        if (item == null || slot < 0 || slot >= PAGE_SIZE)
+        if (item == null || slot < 0 || slot >= PAGE_SIZE) {
             return null;
+        }
 
         final List<Component> lore = new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines());
 
         // Remove description from item
         lore.removeLast();
-        if (!lore.isEmpty())
+        if (!lore.isEmpty()) {
             lore.removeLast();
+        }
 
         item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
 

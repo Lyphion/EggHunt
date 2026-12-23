@@ -30,9 +30,7 @@ import java.util.logging.Level;
 @Getter
 public final class ResourceManager {
 
-    /**
-     * Saving delay.
-     */
+    /// Saving delay.
     public static final int SAVE_DELAY = 20 * 2;
     private static final UUID EMPTY_ID = new UUID(0, 0);
 
@@ -78,11 +76,9 @@ public final class ResourceManager {
         pickupSound = Sound.sound(org.bukkit.Sound.ENTITY_ITEM_PICKUP, Sound.Source.NEUTRAL, 0.5F, 0.8F);
     }
 
-    /**
-     * Get random Easter egg item from pool.
-     *
-     * @return Random Easter egg item.
-     */
+    /// Get random Easter egg item from pool.
+    ///
+    /// @return Random Easter egg item.
     public ItemStack getRandomEgg() {
         if (eggs.isEmpty()) {
             // Backup if no eggs are registered
@@ -92,46 +88,40 @@ public final class ResourceManager {
         }
     }
 
-    /**
-     * Add a new Easter egg item to the pool.
-     *
-     * @param item Easter egg item to add
-     */
+    /// Add a new Easter egg item to the pool.
+    ///
+    /// @param item Easter egg item to add
     public void addEgg(ItemStack item) {
         eggs.add(item);
         saveResources();
     }
 
-    /**
-     * Remove an Easter egg item from the pool.
-     *
-     * @param item Easter egg item to add
-     */
+    /// Remove an Easter egg item from the pool.
+    ///
+    /// @param item Easter egg item to add
     public void removeEgg(ItemStack item) {
         eggs.remove(item);
         saveResources();
     }
 
-    /**
-     * Check if the provided type (block) is a valid spawn location.
-     *
-     * @param type Material (block) to check
-     * @return {@code true} if type is valid.
-     */
+    /// Check if the provided type (block) is a valid spawn location.
+    ///
+    /// @param type Material (block) to check
+    /// @return `true` if type is valid.
     public boolean checkIfValidBlock(BlockType type) {
         return validBlocks.contains(type);
     }
 
-    /**
-     * Get random drop.
-     *
-     * @return Random drop from pool.
-     */
+    /// Get random drop.
+    ///
+    /// @return Random drop from pool.
     public EasterEggDrop getRandomDrop() {
         // Check if at least one item is registered
         if (totalWeight == 0)
             // Backup if no drops are registered
+        {
             return new ItemEasterEggDrop(EMPTY_ID, new ItemStack(Material.COOKIE), 1, 1, 1);
+        }
 
         int index = random.nextInt(totalWeight);
 
@@ -148,11 +138,9 @@ public final class ResourceManager {
         throw new IllegalStateException("No drop found");
     }
 
-    /**
-     * Add a new drop to the pool.
-     *
-     * @param drop Drop to be added
-     */
+    /// Add a new drop to the pool.
+    ///
+    /// @param drop Drop to be added
     public void addDrop(EasterEggDrop drop) {
         drops.add(drop);
 
@@ -165,11 +153,9 @@ public final class ResourceManager {
         saveResources();
     }
 
-    /**
-     * Remove drop by id from pool
-     *
-     * @param uuid ID of the drop
-     */
+    /// Remove drop by id from pool
+    ///
+    /// @param uuid ID of the drop
     public void removeDrop(UUID uuid) {
         // Remove matching drop
         drops.removeIf(drop -> drop.id().equals(uuid));
@@ -180,9 +166,7 @@ public final class ResourceManager {
         saveResources();
     }
 
-    /**
-     * Load all resources, including main config, eggs and drops from files.
-     */
+    /// Load all resources, including main config, eggs and drops from files.
     public void loadResources() {
         // Save default config
         plugin.saveDefaultConfig();
@@ -285,12 +269,14 @@ public final class ResourceManager {
         // Load Item drops from eggs
         drops.clear();
         for (final Object o : dropsConfig.getList("Items", List.of())) {
-            if (!(o instanceof Map<?, ?> map))
+            if (!(o instanceof Map<?, ?> map)) {
                 continue;
+            }
 
             final String item = map.get("Item") instanceof String s ? s : null;
-            if (item == null)
+            if (item == null) {
                 continue;
+            }
 
             final String idString = map.get("Id") instanceof String s ? s : null;
             save |= idString == null;
@@ -317,12 +303,14 @@ public final class ResourceManager {
 
         // Load Command drops from eggs
         for (final Object o : dropsConfig.getList("Commands", List.of())) {
-            if (!(o instanceof Map<?, ?> map))
+            if (!(o instanceof Map<?, ?> map)) {
                 continue;
+            }
 
             final String command = map.get("Command") instanceof String s ? s : null;
-            if (command == null)
+            if (command == null) {
                 continue;
+            }
 
             final String idString = map.get("Id") instanceof String s ? s : null;
             save |= idString == null;
@@ -349,25 +337,23 @@ public final class ResourceManager {
 
         registerLanguages();
 
-        if (save)
+        if (save) {
             saveResources();
+        }
     }
 
-    /**
-     * Save resources to file. The action is done in the background, after small waiting time to enable additional edits.
-     */
+    /// Save resources to file. The action is done in the background, after small waiting time to enable additional edits.
     public void saveResources() {
-        if (saveTask != null)
+        if (saveTask != null) {
             saveTask.cancel();
+        }
 
         // Delay saving, if multiple edits are made
         // Run saving asynchronously
         saveTask = Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, this::saveResourceHandle, SAVE_DELAY);
     }
 
-    /**
-     * Save eggs and drops to file.
-     */
+    /// Save eggs and drops to file.
     private void saveResourceHandle() {
         final FileConfiguration eggsConfig = new YamlConfiguration();
         final FileConfiguration dropsConfig = new YamlConfiguration();
@@ -415,12 +401,11 @@ public final class ResourceManager {
         }
     }
 
-    /**
-     * Register languages from language files.
-     */
+    /// Register languages from language files.
     private void registerLanguages() {
-        if (translationStore != null)
+        if (translationStore != null) {
             GlobalTranslator.translator().removeSource(translationStore);
+        }
 
         translationStore = MiniMessageTranslationStore.create(Key.key("egghunt"));
         translationStore.defaultLocale(languageOverride.equals("german") ? Locale.GERMAN : Locale.ENGLISH);
@@ -441,32 +426,30 @@ public final class ResourceManager {
         GlobalTranslator.translator().addSource(translationStore);
     }
 
-    /**
-     * Convert time string "hh:mm:ss" to seconds.
-     *
-     * @param time String from which the time should be extracted
-     * @return Duration in seconds.
-     */
+    /// Convert time string "hh:mm:ss" to seconds.
+    ///
+    /// @param time String from which the time should be extracted
+    /// @return Duration in seconds.
     private int toSeconds(String time) {
         final String[] parts = time.split(":");
         int seconds = 0;
 
         int i = 0;
-        if (parts.length > 2)
+        if (parts.length > 2) {
             seconds += Integer.parseInt(parts[i++]) * 60 * 60;
-        if (parts.length > 1)
+        }
+        if (parts.length > 1) {
             seconds += Integer.parseInt(parts[i++]) * 60;
+        }
         seconds += Integer.parseInt(parts[i]);
 
         return seconds;
     }
 
-    /**
-     * Load config from file.
-     *
-     * @param path Path of the config
-     * @return Loaded config of the file.
-     */
+    /// Load config from file.
+    ///
+    /// @param path Path of the config
+    /// @return Loaded config of the file.
     private FileConfiguration loadConfig(String path) {
         // Save default config
         final File file = new File(plugin.getDataFolder(), path);

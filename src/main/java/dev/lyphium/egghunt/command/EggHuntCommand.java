@@ -11,16 +11,12 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import org.bukkit.plugin.java.JavaPlugin;
 
-/**
- * Main command for managing the plugin.
- */
+/// Main command for managing the plugin.
 public final class EggHuntCommand {
 
     public static final String DESCRIPTION = "Central command for egg hunt";
 
-    /**
-     * Collection of all available sub commands.
-     */
+    /// Collection of all available sub commands.
     @Getter(AccessLevel.PACKAGE)
     private final SubCommand[] subCommands;
 
@@ -35,7 +31,7 @@ public final class EggHuntCommand {
                 new EggHuntFakeCommand(eggManager),
                 new EggHuntFindCommand(resourceManager),
                 new EggHuntHelpCommand(this),
-                new EggHuntLeaderboardCommand(plugin, resourceManager, statisticManager),
+                new EggHuntLeaderboardCommand(resourceManager, statisticManager),
                 new EggHuntModelsCommand(resourceManager),
                 new EggHuntRainCommand(eggManager),
                 new EggHuntReloadCommand(plugin, resourceManager, eggManager),

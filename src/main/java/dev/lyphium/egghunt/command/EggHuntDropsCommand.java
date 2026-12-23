@@ -1,10 +1,10 @@
 package dev.lyphium.egghunt.command;
 
 import com.google.common.collect.Range;
-import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lyphium.egghunt.data.CommandEasterEggDrop;
 import dev.lyphium.egghunt.data.EasterEggDrop;
@@ -19,12 +19,9 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.range.IntegerRangeProvider;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-@SuppressWarnings("SameReturnValue")
 public final class EggHuntDropsCommand implements SubCommand {
 
     @Getter
@@ -69,84 +66,68 @@ public final class EggHuntDropsCommand implements SubCommand {
                 .build();
     }
 
-    private int handleInventory(CommandContext<CommandSourceStack> ctx) {
-        final Entity executor = ctx.getSource().getExecutor();
-
-        if (!(executor instanceof Player player)) {
-            if (executor != null)
-                executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.only_player")));
-            return Command.SINGLE_SUCCESS;
-        }
+    private int handleInventory(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        final Player player = ctx.getSource().getPlayerOrThrow();
 
         player.openInventory(new DropsInventory(resourceManager, id -> eggManager.getDropCount().getOrDefault(id, 0), player.locale()).getInventory());
-        return Command.SINGLE_SUCCESS;
+        return 1;
     }
 
-    private int handleItem(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
-        if (!(executor instanceof Player player)) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.only_player")));
-            return Command.SINGLE_SUCCESS;
-        }
+    private int handleItem(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        final Player player = ctx.getSource().getPlayerOrThrow();
 
         final Range<Integer> amount = ctx.getArgument("amount", IntegerRangeProvider.class).range();
         final int weight = IntegerArgumentType.getInteger(ctx, "weight");
 
         if (!amount.hasLowerBound() || !amount.hasUpperBound() || amount.lowerEndpoint() < 1) {
             player.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.invalid_range")));
-            return Command.SINGLE_SUCCESS;
+            return 0;
         }
 
         // Check if item in hand is valid
         final ItemStack item = player.getInventory().getItemInMainHand().asOne();
         if (item.isEmpty()) {
             player.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.invalid_item")));
-            return Command.SINGLE_SUCCESS;
+            return 0;
         }
 
         final EasterEggDrop drop = new ItemEasterEggDrop(item, amount.lowerEndpoint(), amount.upperEndpoint(), weight);
         resourceManager.addDrop(drop);
 
         player.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
-        return Command.SINGLE_SUCCESS;
+        return 1;
     }
 
     private int handleInlineItem(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         final Range<Integer> amount = ctx.getArgument("amount", IntegerRangeProvider.class).range();
         final int weight = IntegerArgumentType.getInteger(ctx, "weight");
 
         if (!amount.hasLowerBound() || !amount.hasUpperBound() || amount.lowerEndpoint() < 1) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.invalid_range")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.invalid_range")));
+            return 0;
         }
 
         final ItemStack item = ctx.getArgument("item", ItemStack.class);
         if (item.isEmpty()) {
-            executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.invalid_item")));
-            return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.invalid_item")));
+            return 0;
         }
 
         final EasterEggDrop drop = new ItemEasterEggDrop(item, amount.lowerEndpoint(), amount.upperEndpoint(), weight);
         resourceManager.addDrop(drop);
 
-        executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
-
-        return Command.SINGLE_SUCCESS;
+        ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
+        return 1;
     }
 
     private int handleCommand(CommandContext<CommandSourceStack> ctx) {
-        final CommandSender executor = SubCommand.getExecutor(ctx);
-
         final int weight = IntegerArgumentType.getInteger(ctx, "weight");
         final String command = StringArgumentType.getString(ctx, "command");
 
         final EasterEggDrop drop = new CommandEasterEggDrop(command, weight);
         resourceManager.addDrop(drop);
 
-        executor.sendMessage(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
-        return Command.SINGLE_SUCCESS;
+        ctx.getSource().sendReply(Component.translatable("egghunt.chat.prefix").append(Component.translatable("egghunt.command.egghunt.drops.success")));
+        return 1;
     }
 }

@@ -27,7 +27,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.function.Function;
 
-@SuppressWarnings("UnstableApiUsage")
 public final class DropsInventory implements InventoryHolder {
 
     private static final int PAGE_SIZE = 45;
@@ -49,29 +48,27 @@ public final class DropsInventory implements InventoryHolder {
         setupInventory();
     }
 
-    /**
-     * Change page of drops.
-     *
-     * @param delta Amount of paged to switch.
-     */
+    /// Change page of drops.
+    ///
+    /// @param delta Amount of paged to switch.
     public void changePage(int delta) {
         int newPage = page + delta;
         // Page can't be negative
-        if (newPage < 0)
+        if (newPage < 0) {
             newPage = 0;
+        }
 
         // Page can't exceed limit
         final int maxPages = resourceManager.getDrops().isEmpty() ? 0 : (resourceManager.getDrops().size() - 1) / PAGE_SIZE;
-        if (newPage > maxPages)
+        if (newPage > maxPages) {
             newPage = maxPages;
+        }
 
         page = newPage;
         setupInventory();
     }
 
-    /**
-     * Setup inventory with items.
-     */
+    /// Setup inventory with items.
     private void setupInventory() {
         final List<EasterEggDrop> drops = resourceManager.getDrops();
 
@@ -137,8 +134,9 @@ public final class DropsInventory implements InventoryHolder {
                             ? new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines())
                             : new ArrayList<>();
 
-                    if (!lore.isEmpty())
+                    if (!lore.isEmpty()) {
                         lore.add(Component.empty());
+                    }
 
                     // Add description of amount and weight
                     lore.add(GlobalTranslator.render(Component.translatable("egghunt.inventory.drops.amount",
@@ -180,16 +178,15 @@ public final class DropsInventory implements InventoryHolder {
         inventory.setItem(PAGE_SIZE + 8, next);
     }
 
-    /**
-     * Get the item or command from the drop at the slot.
-     *
-     * @param slot Slot if the drop
-     * @return Item or command with from the slot.
-     */
+    /// Get the item or command from the drop at the slot.
+    ///
+    /// @param slot Slot if the drop
+    /// @return Item or command with from the slot.
     public @Nullable OneOf<ItemStack, String> getDrop(int slot) {
         ItemStack item = inventory.getItem(slot);
-        if (item == null || slot < 0 || slot >= PAGE_SIZE)
+        if (item == null || slot < 0 || slot >= PAGE_SIZE) {
             return null;
+        }
 
         // Check if Command, then return command string
         final PersistentDataContainerView container = item.getPersistentDataContainer();
@@ -204,16 +201,15 @@ public final class DropsInventory implements InventoryHolder {
         return OneOf.ofFirst(item);
     }
 
-    /**
-     * Remove the drop from the pool.
-     *
-     * @param slot Slot of the drop
-     * @return Item of the drop, or nothing if it was a command.
-     */
+    /// Remove the drop from the pool.
+    ///
+    /// @param slot Slot of the drop
+    /// @return Item of the drop, or nothing if it was a command.
     public @Nullable ItemStack removeDrop(int slot) {
         ItemStack item = inventory.getItem(slot);
-        if (item == null || slot < 0 || slot >= PAGE_SIZE)
+        if (item == null || slot < 0 || slot >= PAGE_SIZE) {
             return null;
+        }
 
         // Get id of drop
         final PersistentDataContainerView container = item.getPersistentDataContainer();
@@ -225,27 +221,28 @@ public final class DropsInventory implements InventoryHolder {
         setupInventory();
 
         // If drop was command, return nothing
-        if (container.has(NamespacedKeyConstants.COMMAND_DROP_KEY))
+        if (container.has(NamespacedKeyConstants.COMMAND_DROP_KEY)) {
             return null;
+        }
 
         cleanupItem(item);
 
         return item;
     }
 
-    /**
-     * Remove lore and tag from item.
-     *
-     * @param item Item to clean up
-     */
+    /// Remove lore and tag from item.
+    ///
+    /// @param item Item to clean up
     private void cleanupItem(ItemStack item) {
         item.editPersistentDataContainer(c -> c.remove(NamespacedKeyConstants.DROP_ID_KEY));
 
         final List<Component> lore = new ArrayList<>(Objects.requireNonNull(item.getData(DataComponentTypes.LORE)).lines());
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 6; i++) {
             lore.removeLast();
-        if (!lore.isEmpty())
+        }
+        if (!lore.isEmpty()) {
             lore.removeLast();
+        }
 
         item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
     }
